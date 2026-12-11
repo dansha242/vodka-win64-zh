@@ -376,7 +376,7 @@ new file mode 100644
 +    }
 +}
 diff --git a/crates/larp-gpu/src/overlay.rs b/crates/larp-gpu/src/overlay.rs
-index e929496..4b6cad5 100644
+index e929496..50bbb8c 100644
 --- a/crates/larp-gpu/src/overlay.rs
 +++ b/crates/larp-gpu/src/overlay.rs
 @@ -141,6 +141,11 @@ pub fn show(panel: Panel) {
@@ -391,7 +391,7 @@ index e929496..4b6cad5 100644
  /// Shows no panel in the middle from the next present on.
  pub fn hide() {
      take_away(Place::Middle);
-@@ -594,16 +599,18 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+@@ -594,31 +599,36 @@ fn raster(panel: &Panel, look: Look) -> Picture {
          fill(one, one, width.saturating_sub(one), (one + stripe).min(height), p.accent);
      }
      for (column, top, big, text, colour) in texts {
@@ -414,7 +414,31 @@ index e929496..4b6cad5 100644
              // The picture's pixels for one of the glyph's.
              let k = look.scale * big as f32;
              let (x0, y0) = (px(left), px(top));
-@@ -632,6 +639,7 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+-            let x1 = px(left + glyph[0].len() as u32 * big).min(width);
+-            let y1 = px(top + GLYPH_H * big).min(height);
++            let x1 = px(left + glyph.width as u32 * big).min(width);
++            let y1 = px(top + glyph.height as u32 * big).min(height);
+             for y in y0..y1 {
+                 let (v0, v1) = ((y - y0) as f32 / k, (y + 1 - y0) as f32 / k);
+                 for x in x0..x1 {
+                     let (u0, u1) = ((x - x0) as f32 / k, (x + 1 - x0) as f32 / k);
+                     let mut cover = 0.0f32;
+-                    for gy in (v0 as usize)..glyph.len().min(v1.ceil() as usize) {
++                    for gy in (v0 as usize)..glyph.height.min(v1.ceil() as usize) {
+                         let tall = v1.min(gy as f32 + 1.0) - v0.max(gy as f32);
+-                        for gx in (u0 as usize)..glyph[gy].len().min(u1.ceil() as usize) {
+-                            if glyph[gy][gx] {
+-                                cover += tall * (u1.min(gx as f32 + 1.0) - u0.max(gx as f32));
++                        for gx in (u0 as usize)..glyph.width.min(u1.ceil() as usize) {
++                            let alpha = glyph.pixels[gy * glyph.width + gx];
++                            if alpha != 0 {
++                                cover += f32::from(alpha) / 255.0
++                                    * tall
++                                    * (u1.min(gx as f32 + 1.0) - u0.max(gx as f32));
+                             }
+                         }
+                     }
+@@ -632,6 +642,7 @@ fn raster(panel: &Panel, look: Look) -> Picture {
                      }
                  }
              }
@@ -422,7 +446,7 @@ index e929496..4b6cad5 100644
          }
      }
      Picture {
-@@ -939,7 +947,7 @@ mod copy {
+@@ -939,7 +950,7 @@ mod copy {
  
  #[cfg(test)]
  mod theme_tests {
@@ -431,7 +455,7 @@ index e929496..4b6cad5 100644
  
      #[test]
      fn overlay_palette_parses_presets_and_token_overrides() {
-@@ -954,4 +962,22 @@ mod theme_tests {
+@@ -954,4 +965,167 @@ mod theme_tests {
          assert_eq!(custom.ok, [0x00, 0xff, 0x88]);
          assert_eq!(custom.fg, OverlayPalette::OBSIDIAN.fg);
      }
@@ -453,9 +477,154 @@ index e929496..4b6cad5 100644
 +        let colours: std::collections::HashSet<_> = picture.pixels.into_iter().collect();
 +        assert!(colours.len() > 3);
 +    }
++
++    #[test]
++    fn a_cjk_glyph_keeps_its_full_height_in_a_panel() {
++        let panel = Panel {
++            columns: 8,
++            rows: vec![Row {
++                band: Band::Plain,
++                spans: vec![Span {
++                    column: 1,
++                    text: "设".to_owned(),
++                    tone: Tone::Heading,
++                }],
++            }],
++        };
++        let mut look = Look::menu(1);
++        look.border = false;
++        let picture = raster(&panel, look);
++        let background = super::palette().bg;
++        let rows = (0..picture.height as usize)
++            .filter(|&y| {
++                picture.pixels[y * picture.width as usize..(y + 1) * picture.width as usize]
++                    .iter()
++                    .any(|&pixel| pixel != background)
++            })
++            .count();
++        assert!(rows >= super::GLYPH_H as usize - 2, "drawn rows: {rows}");
++    }
++
++    #[test]
++    fn writes_localized_menu_preview_when_requested() {
++        let Some(path) = std::env::var_os("LARP_OVERLAY_PREVIEW_PATH") else {
++            return;
++        };
++        let plain = |spans| Row {
++            band: Band::Plain,
++            spans,
++        };
++        let panel = Panel {
++            columns: 76,
++            rows: vec![
++                Row {
++                    band: Band::Title,
++                    spans: vec![
++                        Span {
++                            column: 1,
++                            text: "设置".to_owned(),
++                            tone: Tone::Heading,
++                        },
++                        Span {
++                            column: 38,
++                            text: "[画面] 未测试 控制".to_owned(),
++                            tone: Tone::Value,
++                        },
++                    ],
++                },
++                plain(vec![Span {
++                    column: 1,
++                    text: "这些设置的效果已从游戏代码中确认。".to_owned(),
++                    tone: Tone::Dim,
++                }]),
++                Row {
++                    band: Band::Selected,
++                    spans: vec![
++                        Span {
++                            column: 2,
++                            text: "超分模式".to_owned(),
++                            tone: Tone::Heading,
++                        },
++                        Span {
++                            column: 34,
++                            text: "< 质量 >".to_owned(),
++                            tone: Tone::Value,
++                        },
++                        Span {
++                            column: 60,
++                            text: "立即重置".to_owned(),
++                            tone: Tone::Now,
++                        },
++                    ],
++                },
++                plain(vec![
++                    Span {
++                        column: 2,
++                        text: "热浪扭曲".to_owned(),
++                        tone: Tone::Text,
++                    },
++                    Span {
++                        column: 34,
++                        text: "默认（开）".to_owned(),
++                        tone: Tone::Value,
++                    },
++                    Span {
++                        column: 60,
++                        text: "下次启动".to_owned(),
++                        tone: Tone::Later,
++                    },
++                ]),
++                plain(vec![Span {
++                    column: 1,
++                    text: "实验性功能。关闭后跳过热浪画面扭曲，同时保留天空和大气效果。".to_owned(),
++                    tone: Tone::Text,
++                }]),
++                plain(vec![Span {
++                    column: 1,
++                    text: "下次启动游戏时生效。".to_owned(),
++                    tone: Tone::Later,
++                }]),
++                plain(vec![Span {
++                    column: 1,
++                    text: "上/下移动    左/右切页    A/Enter 修改    B/Esc 关闭    F10 隐藏"
++                        .to_owned(),
++                    tone: Tone::Dim,
++                }]),
++            ],
++        };
++        let picture = raster(&panel, Look::menu(1));
++        write_bmp(path.as_os_str(), &picture);
++    }
++
++    fn write_bmp(path: &std::ffi::OsStr, picture: &super::Picture) {
++        use std::io::Write;
++
++        let width = picture.width;
++        let height = picture.height;
++        let row = (width * 3).next_multiple_of(4) as usize;
++        let size = row * height as usize;
++        let mut file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
++        file.write_all(b"BM").unwrap();
++        file.write_all(&(54 + size as u32).to_le_bytes()).unwrap();
++        file.write_all(&[0; 4]).unwrap();
++        file.write_all(&54u32.to_le_bytes()).unwrap();
++        file.write_all(&40u32.to_le_bytes()).unwrap();
++        file.write_all(&(width as i32).to_le_bytes()).unwrap();
++        file.write_all(&(height as i32).to_le_bytes()).unwrap();
++        file.write_all(&1u16.to_le_bytes()).unwrap();
++        file.write_all(&24u16.to_le_bytes()).unwrap();
++        file.write_all(&[0; 24]).unwrap();
++        for y in (0..height as usize).rev() {
++            for x in 0..width as usize {
++                let [r, g, b] = picture.pixels[y * width as usize + x];
++                file.write_all(&[b, g, r]).unwrap();
++            }
++            file.write_all(&vec![0; row - width as usize * 3]).unwrap();
++        }
++    }
  }
 diff --git a/crates/larp-gpu/src/overlay/font.rs b/crates/larp-gpu/src/overlay/font.rs
-index 3e741f3..c8c2b78 100644
+index 3e741f3..6d30ac9 100644
 --- a/crates/larp-gpu/src/overlay/font.rs
 +++ b/crates/larp-gpu/src/overlay/font.rs
 @@ -4,6 +4,9 @@
@@ -468,69 +637,121 @@ index 3e741f3..c8c2b78 100644
  /// Glyphs from 0x20 (space) to 0x7E (tilde).
  const GLYPHS: [&str; 95] = [
      "...../...../...../...../...../...../...../...../.....", // space
-@@ -127,9 +130,18 @@ fn rows(c: char) -> [u8; HEIGHT] {
+@@ -107,6 +110,13 @@ const GLYPHS: [&str; 95] = [
+ pub(crate) const WIDTH: usize = 5;
+ pub(crate) const HEIGHT: usize = 9;
+ 
++#[derive(Clone)]
++pub(crate) struct Glyph {
++    pub(crate) width: usize,
++    pub(crate) height: usize,
++    pub(crate) pixels: Vec<u8>,
++}
++
+ /// The glyph of `c` as rows of bits (bit 4 the left column), a box for
+ /// what the font does not have.
+ fn rows(c: char) -> [u8; HEIGHT] {
+@@ -127,16 +137,25 @@ fn rows(c: char) -> [u8; HEIGHT] {
      out
  }
  
+-/// The glyph of `c` smoothed to twice its size: `2 * HEIGHT` rows of
+-/// `2 * WIDTH` pixels, true where set.
+-pub(crate) fn glyph(c: char) -> [[bool; 2 * WIDTH]; 2 * HEIGHT] {
 +/// How many grid columns `c` takes. CJK text gets two columns and a
 +/// twenty-pixel glyph; printable ASCII gets one and the hand-drawn glyph.
 +pub(crate) fn columns(c: char) -> usize {
 +    if c.is_ascii() { 1 } else { 2 }
 +}
 +
- /// The glyph of `c` smoothed to twice its size: `2 * HEIGHT` rows of
- /// `2 * WIDTH` pixels, true where set.
- pub(crate) fn glyph(c: char) -> [[bool; 2 * WIDTH]; 2 * HEIGHT] {
++/// The glyph of `c`, or a wide CJK glyph at a size that keeps small
++/// strokes readable in the menu.
++pub(crate) fn glyph(c: char) -> Glyph {
 +    if !c.is_ascii() {
 +        return cjk_glyph(c).unwrap_or_else(box_glyph);
 +    }
      let rows = rows(c);
      let at = |x: isize, y: isize| {
          (0..WIDTH as isize).contains(&x)
-@@ -173,3 +185,154 @@ pub(crate) fn glyph(c: char) -> [[bool; 2 * WIDTH]; 2 * HEIGHT] {
+             && (0..HEIGHT as isize).contains(&y)
+             && rows[y as usize] >> (WIDTH as isize - 1 - x) & 1 != 0
+     };
+-    let mut out = [[false; 2 * WIDTH]; 2 * HEIGHT];
++    let mut bools = [[false; 2 * WIDTH]; 2 * HEIGHT];
+     for y in 0..HEIGHT as isize {
+         for x in 0..WIDTH as isize {
+             // Scale2x: each pixel becomes four, a corner taking the colour
+@@ -165,11 +184,187 @@ pub(crate) fn glyph(c: char) -> [[bool; 2 * WIDTH]; 2 * HEIGHT] {
+                 p
+             };
+             let (ox, oy) = (2 * x as usize, 2 * y as usize);
+-            out[oy][ox] = e0;
+-            out[oy][ox + 1] = e1;
+-            out[oy + 1][ox] = e2;
+-            out[oy + 1][ox + 1] = e3;
++            bools[oy][ox] = e0;
++            bools[oy][ox + 1] = e1;
++            bools[oy + 1][ox] = e2;
++            bools[oy + 1][ox + 1] = e3;
+         }
      }
-     out
- }
+-    out
++    Glyph {
++        width: 2 * WIDTH,
++        height: 2 * HEIGHT,
++        pixels: bools
++            .into_iter()
++            .flatten()
++            .map(|pixel| if pixel { 255 } else { 0 })
++            .collect(),
++    }
++}
 +
-+fn box_glyph() -> [[bool; 2 * WIDTH]; 2 * HEIGHT] {
-+    let mut out = [[false; 2 * WIDTH]; 2 * HEIGHT];
-+    for row in &mut out[1..2 * HEIGHT - 1] {
-+        row[1] = true;
-+        row[2 * WIDTH - 2] = true;
++fn box_glyph() -> Glyph {
++    let (width, height) = (2 * WIDTH, 2 * HEIGHT);
++    let mut out = vec![0u8; width * height];
++    for y in 1..height - 1 {
++        let row = &mut out[y * width..(y + 1) * width];
++        row[1] = 255;
++        row[width - 2] = 255;
 +    }
-+    for x in 1..2 * WIDTH - 1 {
-+        out[1][x] = true;
-+        out[2 * HEIGHT - 2][x] = true;
++    for x in 1..width - 1 {
++        out[width + x] = 255;
++        out[(height - 2) * width + x] = 255;
 +    }
-+    out
++    Glyph {
++        width,
++        height,
++        pixels: out,
++    }
 +}
 +
 +/// The Microsoft YaHei UI glyph of a non-ASCII character, sampled into
-+/// the overlay's twenty-by-eighteen cell. Windows has the font; no font
++/// a twenty-two-pixel square. Windows has the font; no font
 +/// file is shipped with the layer.
 +#[cfg(windows)]
-+fn cjk_glyph(c: char) -> Option<[[bool; 2 * WIDTH]; 2 * HEIGHT]> {
-+    static CACHE: OnceLock<Mutex<HashMap<char, [[bool; 2 * WIDTH]; 2 * HEIGHT]>>> = OnceLock::new();
++fn cjk_glyph(c: char) -> Option<Glyph> {
++    static CACHE: OnceLock<Mutex<HashMap<char, Glyph>>> = OnceLock::new();
 +    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
 +    if let Some(glyph) = cache.lock().unwrap_or_else(|e| e.into_inner()).get(&c) {
-+        return Some(*glyph);
++        return Some(glyph.clone());
 +    }
 +
 +    let glyph = raster_cjk(c)?;
 +    cache
 +        .lock()
 +        .unwrap_or_else(|e| e.into_inner())
-+        .insert(c, glyph);
++        .insert(c, glyph.clone());
 +    Some(glyph)
 +}
 +
 +#[cfg(not(windows))]
-+fn cjk_glyph(_c: char) -> Option<[[bool; 2 * WIDTH]; 2 * HEIGHT]> {
++fn cjk_glyph(_c: char) -> Option<Glyph> {
 +    None
 +}
 +
 +#[cfg(windows)]
-+fn raster_cjk(c: char) -> Option<[[bool; 2 * WIDTH]; 2 * HEIGHT]> {
++fn raster_cjk(c: char) -> Option<Glyph> {
 +    use std::ffi::c_void;
 +    use std::ptr;
 +
@@ -543,8 +764,8 @@ index 3e741f3..c8c2b78 100644
 +        TRANSPARENT,
 +    };
 +
-+    const W: usize = 2 * WIDTH;
-+    const H: usize = 2 * HEIGHT;
++    const W: usize = 22;
++    const H: usize = 22;
 +    let dc = unsafe { CreateCompatibleDC(None) };
 +    if dc.0.is_null() {
 +        return None;
@@ -587,7 +808,7 @@ index 3e741f3..c8c2b78 100644
 +    let old_bitmap = unsafe { SelectObject(dc, HGDIOBJ(bitmap.0)) };
 +    let font = unsafe {
 +        CreateFontW(
-+            -18,
++            -(H as i32) + 1,
 +            0,
 +            0,
 +            0,
@@ -609,15 +830,15 @@ index 3e741f3..c8c2b78 100644
 +        ptr::write_bytes(bits, 0, W * H * 4);
 +        SetBkMode(dc, TRANSPARENT);
 +        SetTextColor(dc, COLORREF(0x00FF_FFFF));
-+        let _ = TextOutW(dc, 1, 0, &[c as u16]);
++        let _ = TextOutW(dc, 0, 0, &[c as u16]);
 +    }
 +
 +    let bytes = unsafe { std::slice::from_raw_parts(bits.cast::<u8>(), W * H * 4) };
-+    let mut out = [[false; W]; H];
++    let mut out = vec![0u8; W * H];
 +    for y in 0..H {
 +        for x in 0..W {
 +            let at = (y * W + x) * 4;
-+            out[y][x] = bytes[at] > 40 || bytes[at + 1] > 40 || bytes[at + 2] > 40;
++            out[y * W + x] = bytes[at].max(bytes[at + 1]).max(bytes[at + 2]);
 +        }
 +    }
 +
@@ -628,7 +849,11 @@ index 3e741f3..c8c2b78 100644
 +        let _ = DeleteObject(HGDIOBJ(bitmap.0));
 +        let _ = DeleteDC(dc);
 +    }
-+    Some(out)
++    Some(Glyph {
++        width: W,
++        height: H,
++        pixels: out,
++    })
 +}
 +
 +#[cfg(all(test, windows))]
@@ -639,9 +864,16 @@ index 3e741f3..c8c2b78 100644
 +    fn chinese_uses_a_wide_glyph_with_pixels() {
 +        assert_eq!(columns('热'), 2);
 +        let glyph = raster_cjk('热').expect("Microsoft YaHei UI glyph");
-+        assert!(glyph.iter().flatten().any(|&pixel| pixel));
++        assert!(glyph.pixels.iter().any(|&pixel| pixel > 0));
++        assert!(glyph.pixels.iter().any(|&pixel| pixel < 255));
++        assert!(
++            glyph.pixels[glyph.height / 2 * glyph.width..]
++                .iter()
++                .any(|&pixel| pixel > 0),
++            "the lower half of the glyph must not be clipped"
++        );
 +    }
-+}
+ }
 diff --git a/crates/larp-hle/src/settings.rs b/crates/larp-hle/src/settings.rs
 index 170a4a8..9194969 100644
 --- a/crates/larp-hle/src/settings.rs
