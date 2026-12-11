@@ -15,6 +15,7 @@ const allowed = [
   'LarpCity（AppData）',
   'Direct3D 12 Agility SDK 1.620.2',
   'Português (Brasil)',
+  'Microsoft Basic Render Driver',
 ]
 
 const rejected = [

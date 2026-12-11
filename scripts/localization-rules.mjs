@@ -38,6 +38,7 @@ const ALLOWED_PHRASES = [
   'MFGUnlocker.dll',
   'MFG-Unlocker',
   'shader-replace',
+  'Microsoft Basic Render Driver',
   'Direct Flip',
   '1% Low',
   'Ko-fi',
@@ -62,6 +63,7 @@ const ALLOWED_PHRASES = [
 ].sort((a, b) => b.length - a.length)
 
 const TECHNICAL_PATTERNS = [
+  /--[a-z0-9-]+/g,
   /\b[A-Za-z]:\\(?:[^\s\\/:*?"<>|·]+\\?)+/g,
   /\bhttps?:\/\/[^\s]+/g,
   /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g,

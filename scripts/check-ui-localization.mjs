@@ -134,6 +134,12 @@ async function click(client, selector) {
 async function scan(client) {
   const surfaces = []
   const entries = []
+  const paletteOpen = await client.evaluate(
+    `document.querySelector('#palette-drawer')?.getAttribute('aria-hidden') === 'false'`,
+  )
+  if (paletteOpen && !await click(client, '[data-action="close-palette"]')) {
+    throw new Error('Could not reset an already-open Palette Studio')
+  }
   const capture = async surface => {
     await sleep(450)
     surfaces.push(surface)
@@ -141,20 +147,37 @@ async function scan(client) {
   }
 
   for (const tab of ['Play', 'Setup', 'Runtimes', 'Console']) {
-    await click(client, `[data-tab="${tab}"]`)
+    if (!await click(client, `[data-tab="${tab}"]`)) {
+      throw new Error(`Could not open ${tab} tab`)
+    }
     await capture(tab)
   }
 
-  await click(client, '[data-tab="Settings"]')
+  if (!await click(client, '[data-tab="Settings"]')) {
+    throw new Error('Could not open Settings tab')
+  }
   await sleep(450)
   for (const settingsTab of ['graphics', 'upscaling', 'keybinds', 'game', 'advanced']) {
-    await click(client, `[data-settings-tab="${settingsTab}"]`)
+    if (!await click(client, `[data-settings-tab="${settingsTab}"]`)) {
+      throw new Error(`Could not open Settings/${settingsTab}`)
+    }
     await capture(`Settings/${settingsTab}`)
+    if (settingsTab === 'game') {
+      if (!await click(client, '[data-action="open-palette"]')) {
+        throw new Error('Could not open Palette Studio')
+      }
+      await capture('Palette')
+      if (!await click(client, '[data-action="close-palette"]')) {
+        throw new Error('Could not close Palette Studio')
+      }
+    }
   }
 
-  await click(client, '[data-action="open-palette"]')
-  await capture('Palette')
-  await click(client, '[data-action="close-palette"]')
+  if (entries.length < 1000 || surfaces.length < 10) {
+    throw new Error(
+      `UI scan coverage was unexpectedly small (${entries.length} entries across ${surfaces.length} surfaces)`,
+    )
+  }
 
   const findingsByKey = new Map()
   for (const entry of entries) {

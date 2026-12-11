@@ -1876,9 +1876,38 @@ DYNAMIC_RULES.push(
     match: /^([0-9]+) saves$/,
     replace: m => `${m[1]} 个存档`,
   },
+  {
+    match: /^(.+) color picker$/,
+    replace: m => `${translateCore(m[1])}颜色选择器`,
+  },
+  {
+    match: /^(.+) picker$/,
+    replace: m => `${translateCore(m[1])}选择器`,
+  },
+  {
+    match: /^(.+) hex$/,
+    replace: m => `${translateCore(m[1])}十六进制值`,
+  },
 );
 
 Object.assign(EXACT, {
+  "Accent": "强调色",
+  "Accent Text": "强调色文字",
+  "All 14 CSS Tokens": "全部 14 个 CSS 变量",
+  "Base": "基础色",
+  "Caution": "警告",
+  "Color Presets": "配色预设",
+  "Error": "错误",
+  "Hairline": "细线",
+  "Muted Text": "次要文字",
+  "Panel": "面板",
+  "Quick Swatches": "快速色板",
+  "Ready / OK": "就绪 / 正常",
+  "Strong Border": "强边框",
+  "Subtle Text": "弱化文字",
+  "Surface": "表面",
+  "Surface Hover": "表面悬停",
+  "Text": "文字",
   "隐藏屏幕顶部的“Compiling pipelines”进度条，同时保持后台管线编译正常运行。":
     "隐藏屏幕顶部的“正在编译管线”进度条，同时保持后台管线编译正常运行。",
 });
