@@ -9,10 +9,10 @@ index 730dd0b..185d3f7 100644
 -windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_SystemInformation", "Wdk_System_SystemServices"] }
 +windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_Registry", "Win32_System_SystemInformation", "Wdk_System_SystemServices"] }
 diff --git a/launcher/src-tauri/src/pcsetup.rs b/launcher/src-tauri/src/pcsetup.rs
-index 866ff5f..248f40b 100644
+index 866ff5f..3747b9d 100644
 --- a/launcher/src-tauri/src/pcsetup.rs
 +++ b/launcher/src-tauri/src/pcsetup.rs
-@@ -82,12 +82,57 @@ fn run(program: &str, args: &[&str]) -> Option<String> {
+@@ -82,12 +82,116 @@ fn run(program: &str, args: &[&str]) -> Option<String> {
      Some(String::from_utf8_lossy(&out.stdout).into_owned())
  }
  
@@ -22,7 +22,7 @@ index 866ff5f..248f40b 100644
 +    use windows::core::HSTRING;
 +    use windows::Win32::Foundation::ERROR_SUCCESS;
 +    use windows::Win32::System::Registry::{
-+        HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW,
++        HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_VALUE_TYPE, RRF_RT_ANY, RegGetValueW,
 +    };
 +
 +    let (hive, subkey): (HKEY, &str) = if let Some(subkey) = key.strip_prefix(r"HKLM\") {
@@ -34,22 +34,31 @@ index 866ff5f..248f40b 100644
 +    };
 +    let subkey = HSTRING::from(subkey);
 +    let name = HSTRING::from(name);
++    let mut kind = REG_VALUE_TYPE::default();
 +    let mut size = 0u32;
-+    let status = unsafe {
-+        RegGetValueW(hive, &subkey, &name, RRF_RT_REG_SZ, None, None, Some(&mut size))
-+    };
-+    if status != ERROR_SUCCESS {
-+        return None;
-+    }
-+
-+    let mut data = vec![0u16; (size as usize + 1) / 2];
 +    let status = unsafe {
 +        RegGetValueW(
 +            hive,
 +            &subkey,
 +            &name,
-+            RRF_RT_REG_SZ,
++            RRF_RT_ANY,
++            Some(&mut kind),
 +            None,
++            Some(&mut size),
++        )
++    };
++    if status != ERROR_SUCCESS {
++        return None;
++    }
++
++    let mut data = vec![0u8; size as usize];
++    let status = unsafe {
++        RegGetValueW(
++            hive,
++            &subkey,
++            &name,
++            RRF_RT_ANY,
++            Some(&mut kind),
 +            Some(data.as_mut_ptr().cast()),
 +            Some(&mut size),
 +        )
@@ -57,8 +66,58 @@ index 866ff5f..248f40b 100644
 +    if status != ERROR_SUCCESS {
 +        return None;
 +    }
-+    let len = data.iter().position(|&value| value == 0).unwrap_or(data.len());
-+    Some(String::from_utf16_lossy(&data[..len]))
++    decode_reg_data(kind.0, &data)
++}
++
++/// Decode the registry value types used by the setup checks.
++fn decode_reg_data(kind: u32, data: &[u8]) -> Option<String> {
++    match kind {
++        // REG_SZ and REG_EXPAND_SZ
++        1 | 2 => decode_utf16(data, false),
++        // REG_DWORD and REG_DWORD_BIG_ENDIAN
++        4 => decode_dword(data, true),
++        5 => decode_dword(data, false),
++        // REG_MULTI_SZ
++        7 => decode_utf16(data, true),
++        _ => None,
++    }
++}
++
++fn decode_utf16(data: &[u8], multi: bool) -> Option<String> {
++    if data.is_empty() || data.len() % 2 != 0 {
++        return None;
++    }
++    let units: Vec<u16> = data
++        .chunks_exact(2)
++        .map(|chunk| u16::from_le_bytes([chunk[0], chunk[1]]))
++        .collect();
++    if multi {
++        let end = units
++            .iter()
++            .rposition(|&value| value != 0)
++            .map_or(0, |index| index + 1);
++        Some(
++            units[..end]
++                .split(|&value| value == 0)
++                .filter(|part| !part.is_empty())
++                .map(|part| String::from_utf16_lossy(part))
++                .collect::<Vec<_>>()
++                .join("\\0"),
++        )
++    } else {
++        let end = units.iter().position(|&value| value == 0).unwrap_or(units.len());
++        Some(String::from_utf16_lossy(&units[..end]))
++    }
++}
++
++fn decode_dword(data: &[u8], little_endian: bool) -> Option<String> {
++    let bytes: [u8; 4] = data.get(..4)?.try_into().ok()?;
++    let value = if little_endian {
++        u32::from_le_bytes(bytes)
++    } else {
++        u32::from_be_bytes(bytes)
++    };
++    Some(format!("0x{value:x}"))
 +}
 +
 +#[cfg(not(windows))]
@@ -71,3 +130,34 @@ index 866ff5f..248f40b 100644
  fn parse_reg_value(text: &str, name: &str) -> Option<String> {
      text.lines().find_map(|line| {
          let line = line.trim();
+@@ -908,6 +1012,30 @@ mod tests {
+         assert_eq!(parse_reg_value(text, "F:\\Games\\vodka.exe").as_deref(), Some("GpuPreference=2;"));
+     }
+ 
++    #[test]
++    fn registry_values_decode_as_strings_and_dwords() {
++        let unicode = "D:\\启动器\\vodka.exe\0"
++            .encode_utf16()
++            .flat_map(|unit| unit.to_le_bytes())
++            .collect::<Vec<_>>();
++        assert_eq!(
++            decode_reg_data(1, &unicode).as_deref(),
++            Some("D:\\启动器\\vodka.exe")
++        );
++        assert_eq!(
++            decode_reg_data(4, &2u32.to_le_bytes()).as_deref(),
++            Some("0x2")
++        );
++
++        let multi = "c:\\pagefile.sys 0 0\0D:\\pagefile.sys 0 0\0\0"
++            .encode_utf16()
++            .flat_map(|unit| unit.to_le_bytes())
++            .collect::<Vec<_>>();
++        assert_eq!(
++            decode_reg_data(7, &multi).as_deref(),
++            Some("c:\\pagefile.sys 0 0\\0D:\\pagefile.sys 0 0")
++        );
++    }
+     #[test]
+     fn nvidia_versions_come_from_the_umd_version() {
+         // 32.0.15.7216
