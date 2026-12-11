@@ -4,12 +4,13 @@
 
 **Goal:** Block Chinese VODKA releases when any user-facing English UI remains.
 
-**Architecture:** A Node built-in CDP scanner launches the built Tauri app,
-walks every major UI surface, classifies collected strings through a small
-allowlist, and writes reports. GitHub Actions runs the scanner after build and
-before packaging; any remaining generic English fails the job.
+**Architecture:** A Node built-in CDP scanner loads the built frontend bundle in
+headless Edge with a Tauri IPC mock, walks every major UI surface, classifies
+collected strings through a small allowlist, and writes reports. GitHub Actions
+runs the scanner after build and before packaging; any remaining generic English
+fails the job.
 
-**Tech Stack:** Node.js 24, WebView2 CDP, PowerShell, GitHub Actions
+**Tech Stack:** Node.js 24, headless Edge CDP, PowerShell, GitHub Actions
 
 **Spec:** `docs/superpowers/specs/2026-12-11-localization-completeness-gate-design.md`
 
@@ -151,20 +152,18 @@ scanner at port `9888`, and confirm `0` findings after Task 1.
 
 **Interfaces:**
 - Consumes: built
-  `src/launcher/src-tauri/target/release/larp-launcher.exe`
+  `src/launcher/dist` and `scripts/mock-fixtures.json`
 - Produces: uploaded `localization-report` artifact
 
-- [ ] **Step 1: Create a Chinese portable config**
+- [ ] **Step 1: Prepare the headless fixture runtime**
 
-Before launch, write `{ "language": "zh-CN" }` to
-`launcher-config.json` beside the built launcher.
+Use the captured bootstrap, settings, runtime, and PC-check fixtures with
+headless Edge; do not depend on a Windows desktop session.
 
 - [ ] **Step 2: Run the scanner before packaging**
 
-Start the launcher with
-`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333`,
-run `node scripts/check-ui-localization.mjs --port 9333 --output-dir dist/ui-check`,
-and stop the process in `finally`.
+Run
+`node scripts/headless-ui-check.mjs --dist src/launcher/dist --fixtures scripts/mock-fixtures.json --output-dir dist/ui-check`.
 
 - [ ] **Step 3: Upload the report on success and failure**
 

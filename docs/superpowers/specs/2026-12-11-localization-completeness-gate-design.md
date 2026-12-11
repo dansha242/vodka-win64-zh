@@ -22,8 +22,9 @@ string remains.
 
 ## Approach
 
-1. Run the built Tauri launcher on the Windows CI runner with WebView2 remote
-   debugging enabled.
+1. Run the built frontend bundle in headless Edge with a Tauri IPC mock
+   populated from fixtures captured from the real launcher. GitHub-hosted
+   Windows runners do not provide a desktop WebView2 window.
 2. Visit Play, Setup, Settings, all five Settings tabs, Runtimes, Console, and
    the Palette drawer.
 3. Collect visible text nodes and the `placeholder`, `title`, `aria-label`,

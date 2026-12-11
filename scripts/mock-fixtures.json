@@ -1,0 +1,2055 @@
+{
+  "bootstrap": {
+    "appVersion": "0.5.5",
+    "config": {
+      "paths": {
+        "gameDir": "C:\\VODKA-TEST\\GTA6",
+        "larpExe": "C:\\VODKA-TEST\\vodka.exe",
+        "dataDir": "C:\\VODKA-TEST\\AppData\\Roaming\\app.skuza.vodka\\data",
+        "cacheDir": "C:\\VODKA-TEST\\AppData\\Roaming\\app.skuza.vodka\\cache",
+        "bindings": "",
+        "shaderReplace": ""
+      },
+      "launch": {
+        "console": "series-s",
+        "resolution": "default",
+        "skipIntro": true,
+        "streamBudget": null,
+        "cardBudget": null,
+        "keptMipsMb": null,
+        "ultimateEdition": false,
+        "viceCityPack": false,
+        "dlssPreset": "default",
+        "dlssInt8": "off",
+        "rt": "hardware",
+        "mipBias": null,
+        "subrenderWorkers": 8,
+        "lazyPipelines": false,
+        "perfOverlay": false,
+        "hidePipelineBanner": false,
+        "autoMinimize": true,
+        "gameLanguage": "zh-CN",
+        "ultrawide": false,
+        "allowTearing": true,
+        "vsync": false,
+        "asyncCompute": true,
+        "weatherFix": false,
+        "dsTriggers": true,
+        "dsTriggerStrength": "strong",
+        "dsLightbar": "dynamic",
+        "dsHaptics": true,
+        "dstorageCacheGb": null,
+        "useMfgUnlocker": true,
+        "mfgUnlocker": ""
+      },
+      "theme": {
+        "preset": "ember",
+        "colors": {}
+      },
+      "language": "zh-CN"
+    },
+    "configPath": "C:\\VODKA-TEST\\AppData\\Roaming\\app.skuza.vodka\\launcher-config.json",
+    "defaultLaunch": {
+      "console": "series-s",
+      "resolution": "default",
+      "skipIntro": true,
+      "streamBudget": null,
+      "cardBudget": null,
+      "keptMipsMb": null,
+      "ultimateEdition": false,
+      "viceCityPack": false,
+      "dlssPreset": "default",
+      "dlssInt8": "off",
+      "rt": "hardware",
+      "mipBias": null,
+      "subrenderWorkers": 8,
+      "lazyPipelines": false,
+      "perfOverlay": false,
+      "hidePipelineBanner": false,
+      "autoMinimize": true,
+      "gameLanguage": "auto",
+      "ultrawide": false,
+      "allowTearing": true,
+      "vsync": false,
+      "asyncCompute": true,
+      "weatherFix": false,
+      "dsTriggers": true,
+      "dsTriggerStrength": "strong",
+      "dsLightbar": "dynamic",
+      "dsHaptics": true,
+      "dstorageCacheGb": null,
+      "useMfgUnlocker": true,
+      "mfgUnlocker": ""
+    },
+    "definitions": [
+      {
+        "key": "resolution",
+        "label": "Resolution",
+        "description": "Output size the title renders at: its window, its back buffers and the targets sized from the output (the render size is a part of it).",
+        "choices": [
+          "3840x2400",
+          "3840x2160",
+          "2560x1600",
+          "2560x1440",
+          "1920x1200",
+          "1920x1080",
+          "1680x1050",
+          "1664x936",
+          "1280x800",
+          "1280x720"
+        ],
+        "defaultDetail": null,
+        "advanced": false,
+        "launchOnly": true
+      },
+      {
+        "key": "display_mode",
+        "label": "Window mode",
+        "description": "Borderless: fills the whole monitor with Direct Flip and instant Alt+Tab (default). Windowed: standard movable window with a frame. Alt+Enter toggles while playing.",
+        "choices": [
+          "borderless",
+          "windowed"
+        ],
+        "defaultDetail": "borderless",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "hdr",
+        "label": "HDR10",
+        "description": "HDR10 output (BT.2020 PQ). Requires Windows HDR turned on for your display; falls back cleanly to SDR otherwise.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": "off",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "frame_rate",
+        "label": "Frame-rate cap",
+        "description": "Frames a second the title aims for: the frame interval it asks for and the least step of its game clock.",
+        "choices": [
+          "20",
+          "30",
+          "40",
+          "60"
+        ],
+        "defaultDetail": null,
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "upscaler",
+        "label": "Upscaler",
+        "description": "What upscales the picture: NVIDIA DLSS, or AMD FSR (FSR 4 on the AMD cards that have it, else FSR 3.1), in place of the title's own, which renders at two thirds of the output size (off).",
+        "choices": [
+          "off",
+          "dlss",
+          "fsr",
+          "xess"
+        ],
+        "defaultDetail": "DLSS where the card has it, else FSR",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "upscaler_mode",
+        "label": "Upscaler mode",
+        "description": "Render size while DLSS or FSR upscales, each side as a part of the output's: native 1.0 (DLAA under DLSS, Native AA under FSR; Series X only, needs the most VRAM), ultra quality 0.77, quality 0.667, balanced 0.58, performance 0.5, ultra performance 0.333, to the nearest multiple of 16 pixels.",
+        "choices": [
+          "native",
+          "ultra quality",
+          "quality",
+          "balanced",
+          "performance",
+          "ultra performance"
+        ],
+        "defaultDetail": "performance",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "upscaler_sharpening",
+        "label": "Upscaler sharpening",
+        "description": "Sharpening strength for the upscaled picture (off to 1.0): runs AMD RCAS or CAS under DLSS, FSR's own RCAS under FSR, none with the title's own upscaler.",
+        "choices": [
+          "off",
+          "0.1",
+          "0.2",
+          "0.3",
+          "0.4",
+          "0.5",
+          "0.6",
+          "0.7",
+          "0.8",
+          "0.9",
+          "1"
+        ],
+        "defaultDetail": "0.2",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "upscaler_sharpener",
+        "label": "DLSS sharpener",
+        "description": "Sharpening filter used with DLSS: AMD RCAS (anti-ringing + denoise, default) or AMD CAS (contrast-adaptive micro-contrast). Switches live.",
+        "choices": [
+          "rcas",
+          "cas"
+        ],
+        "defaultDetail": "rcas",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "ray_reconstruction",
+        "label": "Ray Reconstruction",
+        "description": "Use DLSS to denoise ray-traced reflections and shadows. Requires nvngx_dlssd.dll. The title's spatial filters are configured at startup.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": "off",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "frame_generation",
+        "label": "Frame generation",
+        "description": "Pictures generated between the title's frames: one, two or three to each (2x to 4x; FSR is 2x; XeSS is 2x on NVIDIA/AMD and up to 4x on Intel Arc). Needs DLSS, FSR or XeSS upscaling.",
+        "choices": [
+          "off",
+          "2x",
+          "3x",
+          "4x"
+        ],
+        "defaultDetail": "off",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "frame_generator",
+        "label": "Frame generator",
+        "description": "What generates the pictures between the title's frames: NVIDIA DLSS frame generation (Streamline; RTX 40/50 or MFG-Unlocker), AMD FSR (2x on any card), or Intel XeSS (2x on NVIDIA/AMD, 2x-4x on Intel Arc; libxess_fg.dll + libxell.dll in xess\\ beside vodka.exe; takes effect on restart).",
+        "choices": [
+          "dlss",
+          "fsr",
+          "xess"
+        ],
+        "defaultDetail": "DLSS where the card has it, else FSR",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "reflex",
+        "label": "NVIDIA Reflex",
+        "description": "The driver starts each frame's game tick as late as the card can take the frame, so what the pad does shows sooner. Boost also holds the card at its highest clock. NVIDIA cards.",
+        "choices": [
+          "off",
+          "on",
+          "boost"
+        ],
+        "defaultDetail": "on",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "texture_detail",
+        "label": "Texture detail",
+        "description": "Streamed textures one or two levels coarser than the title asks for, at every distance: each level down takes about three quarters off the nearest textures' memory on the card. For a card whose memory fills (the VRAM row of the panel, F9).",
+        "choices": [
+          "full",
+          "1 level down",
+          "2 levels down"
+        ],
+        "defaultDetail": "full",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "depth_of_field",
+        "label": "Depth of field",
+        "description": "Experimental. Off: no depth-of-field blur, everything stays in focus.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": "on",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "first_person",
+        "label": "First-person view",
+        "description": "Switches to the character's view on foot and while driving. F7 also toggles it. Game build 1.0.2.1 only.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": "off",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "vignette",
+        "label": "Vignette",
+        "description": "Experimental. Off: the corners of the picture are not darkened (the final pass runs a little slower).",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": "on",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "aim_vignette",
+        "label": "Aim and speed vignette",
+        "description": "Experimental, game build 1.0.2.1 only. Off: no dark vignette when aiming or moving fast; the exposure then stays as it is too.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": "on",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "dark_edges",
+        "label": "Dark screen edges",
+        "description": "Experimental, partial: if square blocks show, turn it back on. Off: the top, bottom and sides are not darkened.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": "on",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "heat_haze",
+        "label": "Heat haze",
+        "description": "Experimental. Off: skips heat shimmer distortion while keeping sky and atmosphere intact.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": "on",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "draw_scale",
+        "label": "Draw distance scale",
+        "description": "Scales object and grass detail distances and raises small-object culling below 100% to cut CPU draw calls live.",
+        "choices": [
+          "20%",
+          "30%",
+          "40%",
+          "50%",
+          "60%",
+          "70%",
+          "80%",
+          "90%",
+          "100%",
+          "125%",
+          "150%"
+        ],
+        "defaultDetail": "100%",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "crowd_density",
+        "label": "Crowd density",
+        "description": "Scales ambient pedestrian and scenario spawn density live (0% to 150%) to cut CPU AI and draw load (1.0.2.1).",
+        "choices": [
+          "0%",
+          "10%",
+          "25%",
+          "40%",
+          "50%",
+          "65%",
+          "75%",
+          "85%",
+          "100%",
+          "125%",
+          "150%"
+        ],
+        "defaultDetail": "100%",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "traffic_density",
+        "label": "Traffic density",
+        "description": "Scales road and parked vehicle spawn density live (0% to 150%) to cut CPU simulation and draw load (1.0.2.1).",
+        "choices": [
+          "0%",
+          "10%",
+          "25%",
+          "40%",
+          "50%",
+          "65%",
+          "75%",
+          "85%",
+          "100%",
+          "125%",
+          "150%"
+        ],
+        "defaultDetail": "100%",
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "scaling_mode",
+        "label": "Render scale (title's)",
+        "description": "The title's own render size as a part of the output size; while DLSS or FSR upscales its size is used instead.",
+        "choices": [
+          "1/1",
+          "1/2",
+          "2/3",
+          "3/4",
+          "4/5",
+          "5/6",
+          "7/8",
+          "9/10",
+          "11/12",
+          "14/15",
+          "29/30"
+        ],
+        "defaultDetail": null,
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "taa",
+        "label": "Temporal anti-aliasing",
+        "description": "The title's temporal anti-aliasing: 0 turns it off, above 0 on (1 is the title's default).",
+        "choices": [
+          "0",
+          "1",
+          "2"
+        ],
+        "defaultDetail": null,
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "motion_blur",
+        "label": "Motion blur",
+        "description": "The title's motion blur.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "motion_blur_limit",
+        "label": "Motion blur limit",
+        "description": "Longest blur, the limit of the motion blur's length (the title's default is 16).",
+        "choices": [
+          "4",
+          "8",
+          "12",
+          "16",
+          "24",
+          "32"
+        ],
+        "defaultDetail": null,
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "motion_blur_scale",
+        "label": "Motion blur scale",
+        "description": "Strength of the motion blur, a factor on its length (the title's default is 1).",
+        "choices": [
+          "0.25",
+          "0.5",
+          "0.75",
+          "1",
+          "1.5",
+          "2"
+        ],
+        "defaultDetail": null,
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "gamma",
+        "label": "Gamma",
+        "description": "The picture's gamma, 2.4 at the title's default of 15 (gamma x 0.0533 + 1.6).",
+        "choices": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "17",
+          "18",
+          "19",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27",
+          "28",
+          "29",
+          "30"
+        ],
+        "defaultDetail": null,
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "sync_interval",
+        "label": "Sync interval",
+        "description": "Display refreshes a frame; it sets the frame rate only while the frame-rate cap is 0.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "defaultDetail": null,
+        "advanced": false,
+        "launchOnly": false
+      },
+      {
+        "key": "desired_fps",
+        "label": "Desired frame rate",
+        "description": "A frame rate the title keeps beside the cap; no reader of it was found.",
+        "choices": [
+          "30",
+          "40",
+          "60"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "directional_shadow_quality",
+        "label": "Sun shadow quality",
+        "description": "Quality of the sun's shadows.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "global_illumination_quality",
+        "label": "Global illumination quality",
+        "description": "Quality of the global illumination.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "graphics_quality_preset",
+        "label": "Graphics quality preset",
+        "description": "The title's graphics preset number; no reader of it was found.",
+        "choices": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "lighting_quality",
+        "label": "Lighting quality",
+        "description": "Quality of the lighting.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "local_shadow_quality",
+        "label": "Local shadow quality",
+        "description": "Quality of the shadows of local lights.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "mirror_quality",
+        "label": "Mirror quality",
+        "description": "Quality of mirror reflections.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "particle_quality",
+        "label": "Particle quality",
+        "description": "Quality of particles.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "reflection_quality",
+        "label": "Reflection quality",
+        "description": "Quality of reflections.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "subsurface_scatter_quality",
+        "label": "Subsurface scattering",
+        "description": "Quality of subsurface scattering (skin and the like).",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tessellation",
+        "label": "Tessellation",
+        "description": "Tessellation level.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "texture_quality",
+        "label": "Texture quality",
+        "description": "Texture quality; no reader of it was found.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "volumetrics_quality",
+        "label": "Volumetrics quality",
+        "description": "Quality of volumetric effects (fog, light shafts).",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "water_quality",
+        "label": "Water quality",
+        "description": "Quality of water.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "async_compute_enabled",
+        "label": "Asynchronous compute",
+        "description": "Lets the title run work on its asynchronous compute queue.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "alpha_transmission",
+        "label": "Light through thin surfaces",
+        "description": "Quality of light through thin surfaces (leaves, cloth).",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "bvh_quality",
+        "label": "Ray-tracing structure quality",
+        "description": "Quality of the ray-tracing structures.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "damage_models_enabled",
+        "label": "Damage models",
+        "description": "Damage models of vehicles and objects.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "decal_quality",
+        "label": "Decal quality",
+        "description": "Quality of decals.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "decoration_resolution_shift",
+        "label": "Decoration texture shift",
+        "description": "Resolution of decoration textures, as a power-of-two shift down.",
+        "choices": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "deepsurface_quality",
+        "label": "Deep surface quality",
+        "description": "Quality of deep surfaces (snow, mud, sand that deforms).",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "directional_screen_space_shadow_quality",
+        "label": "Sun screen-space shadows",
+        "description": "Quality of the sun's screen-space shadows.",
+        "choices": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "fur_display_quality",
+        "label": "Fur display quality",
+        "description": "Quality of fur.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "grass_lod",
+        "label": "Grass detail distance",
+        "description": "Distance scale of grass detail.",
+        "choices": [
+          "0.25",
+          "0.5",
+          "0.75",
+          "1",
+          "1.5",
+          "2",
+          "4"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "hair_gpu_memory_budget",
+        "label": "Hair memory budget",
+        "description": "Memory budget of hair on the card.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "hair_simulation_quality",
+        "label": "Hair simulation quality",
+        "description": "Quality of the hair simulation.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "lod_scale",
+        "label": "Object detail distance",
+        "description": "Distance scale of object detail.",
+        "choices": [
+          "0.25",
+          "0.5",
+          "0.75",
+          "1",
+          "1.5",
+          "2",
+          "4"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_global",
+        "label": "Texture distance, all",
+        "description": "Texture detail distance scale, all textures.",
+        "choices": [
+          "0.25",
+          "0.5",
+          "0.75",
+          "1",
+          "1.5",
+          "2",
+          "4"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_mat_high",
+        "label": "Texture distance, high mat.",
+        "description": "Texture detail distance scale, high-detail materials.",
+        "choices": [
+          "0.0625",
+          "0.125",
+          "0.1875",
+          "0.25",
+          "0.375",
+          "0.5",
+          "1"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_mat_med",
+        "label": "Texture distance, medium mat.",
+        "description": "Texture detail distance scale, medium-detail materials.",
+        "choices": [
+          "0.125",
+          "0.25",
+          "0.375",
+          "0.5",
+          "0.75",
+          "1",
+          "2"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_mat_low",
+        "label": "Texture distance, low mat.",
+        "description": "Texture detail distance scale, low-detail materials.",
+        "choices": [
+          "0.25",
+          "0.5",
+          "0.75",
+          "1",
+          "1.5",
+          "2",
+          "4"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_buildings",
+        "label": "Texture distance, buildings",
+        "description": "Texture detail distance scale, buildings.",
+        "choices": [
+          "0.25",
+          "0.5",
+          "0.75",
+          "1",
+          "1.5",
+          "2",
+          "4"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_objects",
+        "label": "Texture distance, objects",
+        "description": "Texture detail distance scale, objects.",
+        "choices": [
+          "0.25",
+          "0.5",
+          "0.75",
+          "1",
+          "1.5",
+          "2",
+          "4"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_hd",
+        "label": "Texture distance, HD models",
+        "description": "Texture detail distance scale, high-detail models.",
+        "choices": [
+          "0.25",
+          "0.5",
+          "0.75",
+          "1",
+          "1.5",
+          "2",
+          "4"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_orphan_hd",
+        "label": "Texture distance, lone HD",
+        "description": "Texture detail distance scale, high-detail models without a parent.",
+        "choices": [
+          "0.25",
+          "0.5",
+          "0.75",
+          "1",
+          "1.5",
+          "2",
+          "4"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_lod",
+        "label": "Texture distance, distant",
+        "description": "Texture detail distance scale, distant models.",
+        "choices": [
+          "0.5",
+          "1",
+          "1.5",
+          "2",
+          "3",
+          "4",
+          "8"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_slod1",
+        "label": "Texture distance, far 1",
+        "description": "Texture detail distance scale, far models, level 1.",
+        "choices": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "6",
+          "8",
+          "16"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_slod2",
+        "label": "Texture distance, far 2",
+        "description": "Texture detail distance scale, far models, level 2.",
+        "choices": [
+          "2",
+          "4",
+          "6",
+          "8",
+          "12",
+          "16",
+          "32"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_slod3",
+        "label": "Texture distance, far 3",
+        "description": "Texture detail distance scale, far models, level 3.",
+        "choices": [
+          "4",
+          "8",
+          "12",
+          "16",
+          "24",
+          "32",
+          "64"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tex_lod_scale_slod4",
+        "label": "Texture distance, far 4",
+        "description": "Texture detail distance scale, far models, level 4.",
+        "choices": [
+          "8",
+          "16",
+          "24",
+          "32",
+          "48",
+          "64",
+          "128"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "small_cull_threshold",
+        "label": "Small object cull size",
+        "description": "Size under which small objects are not drawn.",
+        "choices": [
+          "0",
+          "0.5",
+          "1",
+          "2",
+          "4"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "max_tex_upgrades_per_frame",
+        "label": "Texture upgrades a frame",
+        "description": "Texture detail upgrades the streamer makes a frame at most.",
+        "choices": [
+          "1",
+          "2",
+          "5",
+          "10",
+          "20",
+          "40"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "texture_streaming_quality",
+        "label": "Texture streaming quality",
+        "description": "Quality of texture streaming.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "lens_flares_screen_res_div_exponent",
+        "label": "Lens flare resolution shift",
+        "description": "Resolution of lens flares, as a power-of-two division of the screen.",
+        "choices": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "ped_max_texture_quality",
+        "label": "People texture limit",
+        "description": "Highest texture quality of people.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "ped_prop_max_texture_quality",
+        "label": "People props texture limit",
+        "description": "Highest texture quality of people's props.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "pom_quality",
+        "label": "Parallax occlusion quality",
+        "description": "Quality of parallax occlusion mapping.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "rt_directional_shadows",
+        "label": "Ray-traced sun shadows",
+        "description": "Ray-traced shadows of the sun.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "rt_local_shadows",
+        "label": "Ray-traced local shadows",
+        "description": "Ray-traced shadows of local lights.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "rt_lod_light_shadows",
+        "label": "Ray-traced distant lights",
+        "description": "Ray-traced shadows of distant lights.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "rt_dynamic_shadows",
+        "label": "Ray-traced moving shadows",
+        "description": "Ray-traced shadows of moving objects.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "shadow_alpha_shadow_quality",
+        "label": "See-through shadow quality",
+        "description": "Quality of shadows of see-through surfaces.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "shadow_alpha_tinted_shadows",
+        "label": "Tinted see-through shadows",
+        "description": "Tinted shadows of see-through surfaces.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "shadow_grass_shadows",
+        "label": "Grass shadows",
+        "description": "Quality of grass shadows.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "shadow_long_shadows",
+        "label": "Long shadows",
+        "description": "Long shadows.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "shadow_particle_shadows",
+        "label": "Particle shadows",
+        "description": "Shadows of particles.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "shadow_soft_shadows",
+        "label": "Soft shadows",
+        "description": "Soft shadows.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "sharpen_intensity",
+        "label": "Sharpening strength (adv.)",
+        "description": "A second sharpening strength, of the advanced part; no reader of it was found.",
+        "choices": [
+          "0",
+          "0.25",
+          "0.5",
+          "0.75",
+          "1",
+          "1.25",
+          "1.5",
+          "2"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "ssro_sample_count",
+        "label": "Screen-space samples",
+        "description": "Samples of the screen-space reflection and occlusion.",
+        "choices": [
+          "1",
+          "2",
+          "4",
+          "8"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "transfer_queues_enabled",
+        "label": "Transfer queues",
+        "description": "Lets the title use its transfer queues.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tree_quality",
+        "label": "Tree quality",
+        "description": "Quality of trees.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "tree_tessellation_enabled",
+        "label": "Tree tessellation",
+        "description": "Tessellation of trees.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "imposter_quality",
+        "label": "Imposter quality",
+        "description": "Quality of imposters (flat stand-ins for distant objects).",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "vehicle_lod_bias",
+        "label": "Vehicle detail bias",
+        "description": "Detail bias of vehicles.",
+        "choices": [
+          "-1",
+          "-0.5",
+          "0",
+          "0.5",
+          "1"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "vehicle_max_texture_quality",
+        "label": "Vehicle texture limit",
+        "description": "Highest texture quality of vehicles.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "vehicle_hd_count",
+        "label": "High-detail vehicles",
+        "description": "Vehicles in high detail at once.",
+        "choices": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "6",
+          "8"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "volumetrics_lighting_quality",
+        "label": "Volumetric lighting quality",
+        "description": "Quality of the lighting of volumetric effects.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "volumetrics_raymarch_resolution_unclamped",
+        "label": "Volumetric full resolution",
+        "description": "Ray marching of volumetric effects at an unclamped resolution.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "water_lighting_quality",
+        "label": "Water lighting quality",
+        "description": "Quality of the lighting of water.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "water_reflection_res_x",
+        "label": "Water reflection width",
+        "description": "Width of the water reflection.",
+        "choices": [
+          "256",
+          "512",
+          "1024",
+          "2048"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "water_reflection_res_y",
+        "label": "Water reflection height",
+        "description": "Height of the water reflection.",
+        "choices": [
+          "128",
+          "256",
+          "512",
+          "1024"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "water_reflection_ssr",
+        "label": "Water screen-space reflection",
+        "description": "Screen-space reflections on water.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "water_simulation_quality",
+        "label": "Water simulation quality",
+        "description": "Quality of the water simulation.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "water_surface_wave_sim_quality",
+        "label": "Water wave simulation",
+        "description": "Quality of the water surface wave simulation.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "water_tessellation_quality",
+        "label": "Water tessellation",
+        "description": "Tessellation of water.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "weapon_max_texture_quality",
+        "label": "Weapon texture limit",
+        "description": "Highest texture quality of weapons.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "world_height_shadow_quality",
+        "label": "Height-map shadow quality",
+        "description": "Quality of the world height-map shadows.",
+        "choices": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "map_msaa",
+        "label": "Map multisampling",
+        "description": "Multisampling of the map.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "vrs_enabled",
+        "label": "Variable-rate shading",
+        "description": "Variable-rate shading.",
+        "choices": [
+          "off",
+          "on"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "timecycle_quality",
+        "label": "Time-of-day quality",
+        "description": "Quality of the time-of-day effects.",
+        "choices": [
+          "low",
+          "medium",
+          "high",
+          "ultra"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      },
+      {
+        "key": "manual_mip_bias",
+        "label": "Texture level bias",
+        "description": "Texture level bias added by hand (below 0 sharper, above 0 blurrier).",
+        "choices": [
+          "-2",
+          "-1",
+          "-0.5",
+          "0",
+          "0.5",
+          "1"
+        ],
+        "defaultDetail": null,
+        "advanced": true,
+        "launchOnly": false
+      }
+    ],
+    "notice": null
+  },
+  "load_settings": {
+    "frame_generation": "2x",
+    "frame_generator": "xess",
+    "frame_rate": "60",
+    "reflex": "on",
+    "upscaler": "dlss",
+    "upscaler_mode": "quality"
+  },
+  "load_bindings": {
+    "path": "C:\\VODKA-TEST\\GTA6\\bindings.ini",
+    "exists": false,
+    "bindings": {
+      "sensitivity": 0.135,
+      "nativeAim": true,
+      "aimSensitivity": 0.0015,
+      "invertY": false,
+      "menuMouse": true,
+      "prompts": "auto",
+      "keyboardDriving": true,
+      "vehicleAutoCenter": "auto",
+      "nativeActions": true,
+      "wheelWeaponSwitch": true,
+      "sprintMode": "tap",
+      "keys": {
+        "A": [
+          "Shift",
+          "Enter"
+        ],
+        "AircraftYawLeft": [
+          "Q"
+        ],
+        "AircraftYawRight": [
+          "E"
+        ],
+        "B": [
+          "R",
+          "Backspace"
+        ],
+        "Dive": [
+          "Ctrl"
+        ],
+        "DpadDown": [
+          "Down"
+        ],
+        "DpadLeft": [
+          "Left"
+        ],
+        "DpadRight": [
+          "E",
+          "Right"
+        ],
+        "DpadUp": [
+          "Up"
+        ],
+        "Focus": [
+          "CapsLock",
+          "Mouse4"
+        ],
+        "Handbrake": [
+          "Space"
+        ],
+        "Headlights": [
+          "H"
+        ],
+        "LB": [
+          "Tab"
+        ],
+        "LS": [
+          "Ctrl"
+        ],
+        "LT": [
+          "Mouse2"
+        ],
+        "LookDown": [
+          "K"
+        ],
+        "LookLeft": [
+          "J"
+        ],
+        "LookRight": [
+          "L"
+        ],
+        "LookUp": [
+          "I"
+        ],
+        "Menu": [
+          "Esc"
+        ],
+        "MoveDown": [
+          "S"
+        ],
+        "MoveLeft": [
+          "A"
+        ],
+        "MoveRight": [
+          "D"
+        ],
+        "MoveUp": [
+          "W"
+        ],
+        "QuickThrow": [
+          "G"
+        ],
+        "RB": [
+          "Q",
+          "Mouse5"
+        ],
+        "RS": [
+          "C",
+          "Mouse3"
+        ],
+        "RT": [
+          "Mouse1"
+        ],
+        "RightStickMouse": [
+          "Alt"
+        ],
+        "Sprint": [],
+        "SwitchShoulder": [
+          "X"
+        ],
+        "VehicleAim": [
+          "Mouse2"
+        ],
+        "View": [
+          "V"
+        ],
+        "X": [
+          "Space",
+          "X"
+        ],
+        "Y": [
+          "F"
+        ]
+      }
+    }
+  },
+  "runtime_status": [
+    {
+      "id": "agility",
+      "title": "Direct3D 12 Agility SDK 1.620.2",
+      "detail": "Microsoft’s Direct3D 12 runtime.",
+      "folder": "D3D12",
+      "status": "Verified",
+      "missing": [],
+      "mismatched": []
+    },
+    {
+      "id": "sdl",
+      "title": "SDL3 3.4.20",
+      "detail": "Window and controller support.",
+      "folder": "",
+      "status": "Verified",
+      "missing": [],
+      "mismatched": []
+    },
+    {
+      "id": "dlss",
+      "title": "NVIDIA DLSS 310.9.16",
+      "detail": "DLSS upscaling for GeForce RTX.",
+      "folder": "dlss",
+      "status": "Verified",
+      "missing": [],
+      "mismatched": []
+    },
+    {
+      "id": "dlss-rr",
+      "title": "NVIDIA DLSS Ray Reconstruction 310.9.16",
+      "detail": "DLSS Ray Reconstruction denoiser (nvngx_dlssd.dll) for GeForce RTX.",
+      "folder": "dlss",
+      "status": "Verified",
+      "missing": [],
+      "mismatched": []
+    },
+    {
+      "id": "dlss-int8",
+      "title": "DLSS INT8 Accelerator 0.4.3-bugfix2",
+      "detail": "Hardware INT8 Tensor Core acceleration for DLSS SR & Ray Reconstruction on GeForce RTX 20/30 (sdli1995/dlssg_for_sm86).",
+      "folder": "dlss-int8",
+      "status": "Verified",
+      "missing": [],
+      "mismatched": []
+    },
+    {
+      "id": "fsr",
+      "title": "AMD FidelityFX 2.4.0",
+      "detail": "FSR upscaling and universal 2× frame generation for any Direct3D 12 GPU.",
+      "folder": "fsr",
+      "status": "Verified",
+      "missing": [],
+      "mismatched": []
+    },
+    {
+      "id": "xess",
+      "title": "Intel XeSS 3.0.2",
+      "detail": "XeSS Super Resolution and Frame Generation + XeLL (2× on NVIDIA/AMD, 2×–4× on Intel Arc).",
+      "folder": "xess",
+      "status": "Verified",
+      "missing": [],
+      "mismatched": []
+    },
+    {
+      "id": "streamline",
+      "title": "NVIDIA Streamline 2.14.16",
+      "detail": "Native DLSS frame generation and Reflex (RTX 40/50 native; RTX 20/30 with MFG-Unlocker).",
+      "folder": "streamline",
+      "status": "Verified",
+      "missing": [],
+      "mismatched": []
+    },
+    {
+      "id": "mfg",
+      "title": "Universal MFG-Unlocker 1.7.3",
+      "detail": "Unlocks native Streamline DLSS Frame Generation (2×–4×) on GeForce RTX 20/30/40 series (dashdogy/MFG-Unlocker).",
+      "folder": "mfg",
+      "status": "Verified",
+      "missing": [],
+      "mismatched": []
+    }
+  ],
+  "pc_checks": [
+    {
+      "id": "gpu",
+      "title": "Graphics card",
+      "status": "ok",
+      "detail": "NVIDIA GeForce RTX 4060 Laptop GPU · 8 GB VRAM",
+      "fix": null,
+      "admin": false,
+      "reboot": false
+    },
+    {
+      "id": "driver",
+      "title": "NVIDIA driver",
+      "status": "ok",
+      "detail": "Version 621.47.",
+      "fix": null,
+      "admin": false,
+      "reboot": false
+    },
+    {
+      "id": "preset",
+      "title": "Settings for your VRAM",
+      "status": "ok",
+      "detail": "Matches the recommendation for 8 GB: Series S.",
+      "fix": null,
+      "admin": false,
+      "reboot": false
+    },
+    {
+      "id": "pagefile",
+      "title": "Windows pagefile",
+      "status": "ok",
+      "detail": "System managed: Windows grows it when the game needs more memory.",
+      "fix": null,
+      "admin": false,
+      "reboot": false
+    },
+    {
+      "id": "nvprofile",
+      "title": "NVIDIA shader cache profile",
+      "status": "info",
+      "detail": "Could not be checked.",
+      "fix": null,
+      "admin": false,
+      "reboot": false
+    },
+    {
+      "id": "gpupref",
+      "title": "GPU used by vodka.exe",
+      "status": "warn",
+      "detail": "This PC has more than one GPU. Windows may run the game on the integrated one (very slow, or 0xC0000409 crashes).",
+      "fix": "Use High performance GPU",
+      "admin": false,
+      "reboot": false
+    },
+    {
+      "id": "hags",
+      "title": "Hardware-accelerated GPU scheduling",
+      "status": "ok",
+      "detail": "On (needed for DLSS Frame Generation).",
+      "fix": null,
+      "admin": false,
+      "reboot": false
+    },
+    {
+      "id": "gamefiles",
+      "title": "Game files",
+      "status": "ok",
+      "detail": "The files the game checks at start are there.",
+      "fix": null,
+      "admin": false,
+      "reboot": false
+    },
+    {
+      "id": "shaders",
+      "title": "Shader replacements",
+      "status": "bad",
+      "detail": "The shader-replace folder has no VODKA shader files. Re-extract shader-replace from vodka-win64.zip.",
+      "fix": null,
+      "admin": false,
+      "reboot": false
+    },
+    {
+      "id": "remappers",
+      "title": "Controller remappers",
+      "status": "ok",
+      "detail": "None running. If buttons still feel swapped, turn off Steam Input for VODKA (when added to Steam) and the controller's own remap app (e.g. SCUF).",
+      "fix": null,
+      "admin": false,
+      "reboot": false
+    },
+    {
+      "id": "memory",
+      "title": "Memory and disk",
+      "status": "ok",
+      "detail": "32 GB RAM. 68 GB free on the shader cache drive.",
+      "fix": null,
+      "admin": false,
+      "reboot": false
+    }
+  ],
+  "find_saves": [
+    {
+      "dataDir": "C:\\VODKA-TEST\\LarpData",
+      "label": "LarpCity (AppData)",
+      "slots": 8,
+      "newest": 1796940839
+    }
+  ],
+  "hardware_info": {
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "vramBytes": 8342470656,
+    "logicalCores": 32,
+    "os": "Windows 11 · 10.0.22631"
+  },
+  "check_update": {
+    "currentVersion": "0.5.5",
+    "latestVersion": "0.5.5",
+    "updateAvailable": false,
+    "releaseName": "VODKA v0.5.5 中文增强版",
+    "releaseUrl": "https://github.com/dansha242/vodka-win64-zh/releases/tag/v0.5.5",
+    "notes": "# VODKA v0.5.5 中文增强版\r\n\r\n此版本使用官方核心文件，并替换为带中文补充层的启动器。语言默认跟随启动器配置；简体中文可在“设置 → 游戏与路径 → 启动器语言”切换。\r\n\r\n---\r\n> **First launch after upgrading (~5–7 min one-time, >92% cache preserved):** Fixing the `narrow_guarded_selects` shader compiler bug triggers a one-time CPU DXIL re-translation and recompiles only the ~5% of pipelines (`~5,520` of `107,356`) whose DXIL actually changed — **over 92% of your existing D3D12 pipeline blobs remain cached on disk**. Every launch after that uses the new **Warm Pipeline Manifest** (`warm-manifest-v1.bin`) and completes startup in **~10 seconds**.\n\n### Startup Speed & Pipeline Caching\n- **Near-instant warm launches via `warm-manifest-v1.bin` (ported from `larpcity/larp`):**\n  - Persists a validated mapping from title pipeline keys to on-disk blob hashes, skipping ~97% of already-cached graphics pipelines (`~104,665` of `107,356` in ~70 ms) without re-translating shaders or rebuilding host descriptions (`LARP_WARM_MANIFEST=0|1|verify`, default on).\n- **Hide \"Compiling pipelines\" banner option (#223):**\n  - Added **Hide Compiling Pipelines Banner** in **Settings → Graphics** (`LARP_HIDE_PIPELINE_BANNER=1`) to hide the top-of-screen progress bar while background compilation continues.\n\n### Visual & Shader Fixes\n- **Fixed red/orange smoke & explosions at night and indoors (#222 — huge credit to Heyguys34 for isolating `6a17862db2c70793` and the `FOLD` pass):**\n  - Fixed a live-arm corruption bug in `narrow_guarded_selects()` (`opt.rs`) where dead `select` instructions (`uses == 0`) mutated operands shared with live arms during the backward pass, stripping the `Texture3D` volumetric ambient Red channel on `ptfx_PS_alphathreshold_mv_uvdistort` and ~5,500 affected pipeline permutations.\n- **Fixed bright screen-door moiré in DLSS Ray Reconstruction (PR #242 by @Jaerin):**\n  - Preserved the signed normal-to-view dot product in `rr/convert.rs` and clamped `saturate(abs(NoV))` inside `EnvBRDFApprox2` so back-facing normals no longer collapse to grazing angles.\n- **Cleaned retired shader overrides from the release package (#227):**\n  - Excluded 13 retired `.dxil` files from `vodka-win64.zip` (now ships 163 active shaders instead of 176).\n\n### Frame Generation & Display\n- **Fixed `frame_generator = xess` in `settings.ini` silently falling back to DLSS FG (#265):**\n  - `dlssfg::ask_generator()` now retains `3` (`xess`) and `xefg::asked()` falls back to `settings.ini` when `LARP_XESS_FG` is unset.\n- **Cleaner DLSS-G re-arm & fewer sync-present mutex skips (#227):**\n  - Split `dlssg_rearm()` into a clean two-frame `Off → On` transition to eliminate same-frame duplicate `slDLSSGSetOptions` calls.\n- **16:10 resolutions & auto-ultrawide support (PR #233 by @SixEyedVixen):**\n  - Added `3840×2400`, `2560×1600`, `1920×1200`, `1680×1050`, and `1280×800` presets with automatic `larp-ultrawide` scaling and proper UI plane backbuffer budgeting.\n- **Dynamic Default resolution label (#227):**\n  - Resolution dropdown now shows `Default (3840×2160 · Series X)` or `Default (1920×1080 · Series S)` dynamically based on the active console profile.\n\n### Languages, Controls & Launcher Quality-of-Life\n- **In-game Language selector + 12-language Launcher UI (#231, building on PR #137 by @megumiss):**\n  - Added **Game Language** in **Settings → Game & Paths** (`LARP_GAME_LANGUAGE`, supporting all 13 GTA VI locales via `GetUserDefaultLocaleName` and `XPackageGetUserLocale`).\n  - Added **Launcher Language** selector supporting 12 languages: English, Simplified Chinese, Traditional Chinese, Spanish, Portuguese (Brazil), French, German, Russian, Italian, Polish, Turkish, and Korean.\n- **Auto-minimize launcher while playing:**\n  - Automatically minimizes `vodka-launcher.exe` when the game starts and restores it on exit (default on; helps prevent WebView2 from interfering with NVIDIA Instant Replay / ShadowPlay).\n- **Configurable Texture Retention Cache Budget in Launcher (#263):**\n  - Exposed **Texture Retention Cache Budget (MiB)** (`LARP_KEPT_MIPS_MB`) under **Settings → Advanced** so 16–32 GB GPUs can keep more streamed texture mips resident in VRAM.\n- **Right-stick minigame KBM prompts & control-enabled detection:**\n  - Replaced `(R)` right-stick prompt glyphs in KBM mode with `Mouse` / directional mouse labels and upgraded `native_actions.rs` to check GTA VI's per-control resolved enabled bit (`[control + 0x158] & 2`).\n",
+    "assetUrl": "https://github.com/dansha242/vodka-win64-zh/releases/download/v0.5.5/vodka-win64.zip",
+    "assetSize": 17730677,
+    "checksumsUrl": "https://github.com/dansha242/vodka-win64-zh/releases/download/v0.5.5/SHA256SUMS.txt",
+    "source": "GitHub"
+  }
+}

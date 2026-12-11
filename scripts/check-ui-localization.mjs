@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { findUntranslated, summarizeFindings } from './localization-rules.mjs'
 
@@ -11,7 +11,57 @@ const option = (name, fallback) => {
 const port = Number(option('--port', '9333'))
 const outputDir = resolve(option('--output-dir', 'dist/ui-check'))
 const timeoutMs = Number(option('--timeout-ms', '30000'))
+const pageUrl = option('--url', '')
+const fixturesPath = option('--fixtures', '')
 const sleep = ms => new Promise(resolveSleep => setTimeout(resolveSleep, ms))
+
+function buildMockScript(fixtures) {
+  return `(() => {
+    const fixtures = ${JSON.stringify(fixtures)};
+    const callbacks = new Map();
+    let nextCallback = 1;
+    let nextEvent = 1;
+    const transformCallback = (callback, once = false) => {
+      const id = nextCallback++;
+      callbacks.set(id, { callback, once });
+      return id;
+    };
+    const runCallback = (id, data) => {
+      const entry = callbacks.get(id);
+      if (!entry) return;
+      if (entry.once) callbacks.delete(id);
+      entry.callback(data);
+    };
+    window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
+    window.__TAURI_INTERNALS__ = {
+      metadata: {
+        currentWindow: { label: 'main' },
+        currentWebview: { label: 'main' },
+      },
+      plugins: {},
+      callbacks,
+      transformCallback,
+      unregisterCallback(id) { callbacks.delete(id); },
+      runCallback,
+      postMessage() {},
+      convertFileSrc(value) { return value; },
+      async invoke(command) {
+        if (Object.hasOwn(fixtures, command)) return fixtures[command];
+        if (command === 'plugin:event|listen') return nextEvent++;
+        if (command === 'plugin:event|unlisten') return null;
+        if (command === 'plugin:window|is_maximized') return false;
+        if (command === 'plugin:window|inner_size') return { width: 1040, height: 700 };
+        if (command === 'plugin:window|scale_factor') return 1;
+        if (command === 'check_path' || command === 'save_config' || command === 'save_settings' ||
+            command === 'save_bindings' || command === 'reset_bindings' || command === 'open_link' ||
+            command === 'open_logs' || command === 'stop_process' || command === 'pc_fix' ||
+            command === 'import_saves') return null;
+        if (command.startsWith('plugin:window|') || command.startsWith('plugin:webview|')) return null;
+        return null;
+      },
+    };
+  })();`
+}
 
 class CdpClient {
   constructor(url) {
@@ -70,7 +120,7 @@ async function waitForPage() {
     try {
       const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json()
       const page = targets.find(target =>
-        target.type === 'page' && target.url?.includes('tauri.localhost'),
+        target.type === 'page' && (pageUrl || target.url?.includes('tauri.localhost')),
       )
       if (page?.webSocketDebuggerUrl) return page
     } catch {
@@ -238,6 +288,17 @@ try {
   client = new CdpClient(page.webSocketDebuggerUrl)
   await client.connect()
   await client.call('Runtime.enable')
+  if (pageUrl) {
+    await client.call('Page.enable')
+    if (fixturesPath) {
+      const fixtures = JSON.parse(readFileSync(fixturesPath, 'utf8'))
+      await client.call('Page.addScriptToEvaluateOnNewDocument', {
+        source: buildMockScript(fixtures),
+      })
+    }
+    await client.call('Page.navigate', { url: pageUrl })
+    await sleep(750)
+  }
   await waitForShell(client)
   const language = await client.evaluate('document.documentElement.lang')
   const scanResult = await scan(client)
