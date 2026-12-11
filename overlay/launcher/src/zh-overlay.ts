@@ -1085,6 +1085,42 @@ const DYNAMIC_RULES: DynamicRule[] = [
 
   // PC Setup dynamic details
   {
+    match: /^The shader-replace folder has no VODKA shader files\. Re-extract shader-replace from vodka-win64\.zip\.$/,
+    replace: () => `shader-replace 文件夹中没有 VODKA 着色器文件。请从 vodka-win64.zip 重新解压 shader-replace。`,
+  },
+  {
+    match: /^Missing shader-replace folder next to vodka\.exe\. Extract the full vodka-win64\.zip archive \(including shader-replace\) into one folder\.$/,
+    replace: () => `vodka.exe 旁缺少 shader-replace 文件夹。请将完整的 vodka-win64.zip 压缩包（包括 shader-replace）解压到同一个文件夹。`,
+  },
+  {
+    match: /^Found ([0-9]+) foreign file\(s\) in shader-replace \(Victory \/ ReVictory shader pack detected via \.shader-pack-version\)\. Foreign shader packs use a different layout and cause missing pipelines \/ a black 3D world\.$/,
+    replace: m => `在 shader-replace 中发现 ${m[1]} 个外来文件（通过 .shader-pack-version 检测到 Victory / ReVictory 着色器包）。外来着色器包使用不同布局，会导致管线缺失 / 3D 世界黑屏。`,
+  },
+  {
+    match: /^Found ([0-9]+) unrecognized extra file\(s\) in shader-replace\. Clean them so only VODKA's shipped shaders remain\.$/,
+    replace: m => `在 shader-replace 中发现 ${m[1]} 个未识别的额外文件。请清理它们，只保留 VODKA 自带的着色器。`,
+  },
+  {
+    match: /^Clean \(([0-9]+) VODKA shader files, no foreign shader packs\)\.$/,
+    replace: m => `状态正常（${m[1]} 个 VODKA 着色器文件，没有外来着色器包）。`,
+  },
+  {
+    match: /^Removed ([0-9]+) foreign file\(s\) from shader-replace\. Run Prepare Shaders once if needed\.$/,
+    replace: m => `已从 shader-replace 移除 ${m[1]} 个外来文件。如有需要，请运行一次“准备着色器”。`,
+  },
+  {
+    match: /^shader-replace is already clean\.$/,
+    replace: () => `shader-replace 已经是干净状态。`,
+  },
+  {
+    match: /^Could not find the shader-replace folder to clean\.$/,
+    replace: () => `找不到要清理的 shader-replace 文件夹。`,
+  },
+  {
+    match: /^(.+) · newest (.+)$/,
+    replace: m => `${m[1]} · 最新 ${m[2]}`,
+  },
+  {
     match: /^System managed, but only ([0-9.]+) GB free on ([A-Z]:) — Windows needs ~20 GB free to grow the pagefile or the game can crash with os error 1455\.$/,
     replace: m => `系统托管，但 ${m[2]} 上仅剩 ${m[1]} GB 可用空间——Windows 需要约 20 GB 可用空间才能扩展页面文件，否则游戏可能以 os error 1455 崩溃。`,
   },
