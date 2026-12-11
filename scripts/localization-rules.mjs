@@ -11,6 +11,7 @@ const ALLOWED_EXACT = new Set([
   'Español (Latinoamérica)', 'Français', 'Italiano', 'Polski',
   'Português (Brasil)', 'Português (Portugal)', 'Türkçe',
   '简体中文', '繁體中文', '한국어',
+  'dlss\\', 'dlss-int8\\', 'fsr\\', 'mfg\\', 'streamline\\', 'xess\\', 'D3D12\\',
 ])
 
 const ALLOWED_WORDS = new Set([
@@ -26,10 +27,20 @@ const ALLOWED_WORDS = new Set([
   'GB', 'GiB', 'MB', 'MiB', 'KB', 'ms', 'Hz', 'W', 'HTTP', 'HTTPS',
   'SHA', 'URL', 'INI', 'DLL', 'EXE', 'ZIP', 'JSON', 'CSS',
   'Series', 'S', 'X', 'Larp', 'City', 'Ultrawide',
+  'Mip', 'mip', 'VSync', 'LOD', 'PS5', 'USB', 'Transformer', 'CNN', 'AI', 'Low',
+  'outcome', 'Fluxer', 'skuza', 'mfg', 'dlss', 'fsr', 'xess', 'streamline',
+  'Unlocker', 'Shader', 'Cache', 'Direct', 'Flip', 'Ko', 'fi', 'dashdogy',
 ])
 
 const ALLOWED_PHRASES = [
+  'LARP_GAME_LANGUAGE',
+  'LARP_KEPT_MIPS_MB',
+  'MFGUnlocker.dll',
   'MFG-Unlocker',
+  'shader-replace',
+  'Direct Flip',
+  '1% Low',
+  'Ko-fi',
   'Direct3D 12 Agility SDK',
   'NVIDIA Streamline',
   'NVIDIA Reflex',
@@ -53,6 +64,9 @@ const ALLOWED_PHRASES = [
 const TECHNICAL_PATTERNS = [
   /\b[A-Za-z]:\\(?:[^\s\\/:*?"<>|·]+\\?)+/g,
   /\bhttps?:\/\/[^\s]+/g,
+  /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/g,
+  /\b[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\b/g,
+  /\b[A-Za-z0-9_.-]+\\[A-Za-z0-9_.-]+\b/g,
   /\b[\w.-]+\.(?:dll|exe|zip|ini|json|dxil|views|interface|txt|md|png|ico|nupkg|toml|lock)\b/gi,
   /\bv?\d+(?:\.\d+){1,3}(?:[-+][\w.-]+)?\b/gi,
   /\b\d+(?:\.\d+)?[×x]\d+(?:\.\d+)?\b/gi,

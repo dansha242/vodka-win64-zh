@@ -1878,6 +1878,11 @@ DYNAMIC_RULES.push(
   },
 );
 
+Object.assign(EXACT, {
+  "隐藏屏幕顶部的“Compiling pipelines”进度条，同时保持后台管线编译正常运行。":
+    "隐藏屏幕顶部的“正在编译管线”进度条，同时保持后台管线编译正常运行。",
+});
+
 const TRANSLATED_ATTRIBUTES = [
   'placeholder',
   'title',
