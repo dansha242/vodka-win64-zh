@@ -115,6 +115,13 @@ jobs:
         run: |
           ./scripts/prepare-source.ps1 -SourceRoot "$env:GITHUB_WORKSPACE\src"
 
+      - name: Test localization rules
+        if: steps.resolve.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          node scripts/localization-rules.test.mjs
+          node scripts/overlay-translations.test.mjs
+
       - name: Build launcher
         if: steps.resolve.outputs.skip != 'true'
         shell: pwsh
@@ -123,8 +130,42 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm tauri build --no-bundle
 
-      - name: Package release
+      - name: Check localization completeness
         if: steps.resolve.outputs.skip != 'true'
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $launcherDir = Join-Path $env:GITHUB_WORKSPACE 'src\launcher\src-tauri\target\release'
+          $launcher = Join-Path $launcherDir 'larp-launcher.exe'
+          $config = Join-Path $launcherDir 'launcher-config.json'
+          [System.IO.File]::WriteAllText(
+            $config,
+            '{"language":"zh-CN"}',
+            [System.Text.UTF8Encoding]::new($false)
+          )
+          New-Item -ItemType Directory -Force -Path (Join-Path $env:GITHUB_WORKSPACE 'dist\ui-check') | Out-Null
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
+          $process = Start-Process -FilePath $launcher -WorkingDirectory $launcherDir -WindowStyle Hidden -PassThru
+          try {
+            node scripts/check-ui-localization.mjs --port 9333 --output-dir dist/ui-check
+            if ($LASTEXITCODE -ne 0) {
+              throw "Localization completeness check failed with exit code $LASTEXITCODE"
+            }
+          } finally {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload localization report
+        if: always() && steps.resolve.outputs.skip != 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: localization-report-${{ steps.resolve.outputs.tag }}
+          path: dist/ui-check
+          if-no-files-found: warn
+
+      - name: Package release
+        if: success() && steps.resolve.outputs.skip != 'true'
         shell: pwsh
         env:
           RELEASE_TAG: ${{ steps.resolve.outputs.tag }}
@@ -151,7 +192,7 @@ jobs:
           )
 
       - name: Publish release
-        if: steps.resolve.outputs.skip != 'true'
+        if: success() && steps.resolve.outputs.skip != 'true'
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: ${{ steps.resolve.outputs.tag }}
