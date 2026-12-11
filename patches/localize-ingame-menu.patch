@@ -375,7 +375,7 @@ new file mode 100644
 +    }
 +}
 diff --git a/crates/larp-gpu/src/overlay.rs b/crates/larp-gpu/src/overlay.rs
-index e929496..4488c55 100644
+index e929496..4b6cad5 100644
 --- a/crates/larp-gpu/src/overlay.rs
 +++ b/crates/larp-gpu/src/overlay.rs
 @@ -141,6 +141,11 @@ pub fn show(panel: Panel) {
@@ -421,6 +421,38 @@ index e929496..4488c55 100644
          }
      }
      Picture {
+@@ -939,7 +947,7 @@ mod copy {
+ 
+ #[cfg(test)]
+ mod theme_tests {
+-    use super::OverlayPalette;
++    use super::{Band, Look, OverlayPalette, Panel, Row, Span, Tone, raster};
+ 
+     #[test]
+     fn overlay_palette_parses_presets_and_token_overrides() {
+@@ -954,4 +962,22 @@ mod theme_tests {
+         assert_eq!(custom.ok, [0x00, 0xff, 0x88]);
+         assert_eq!(custom.fg, OverlayPalette::OBSIDIAN.fg);
+     }
++
++    #[test]
++    fn localized_menu_panel_rasterizes_text() {
++        let panel = Panel {
++            columns: 24,
++            rows: vec![Row {
++                band: Band::Title,
++                spans: vec![Span {
++                    column: 1,
++                    text: "设置 · 热浪扭曲".to_owned(),
++                    tone: Tone::Heading,
++                }],
++            }],
++        };
++        let picture = raster(&panel, Look::menu(1));
++        let colours: std::collections::HashSet<_> = picture.pixels.into_iter().collect();
++        assert!(colours.len() > 3);
++    }
+ }
 diff --git a/crates/larp-gpu/src/overlay/font.rs b/crates/larp-gpu/src/overlay/font.rs
 index 3e741f3..ad645c8 100644
 --- a/crates/larp-gpu/src/overlay/font.rs
