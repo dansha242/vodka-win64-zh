@@ -6,6 +6,9 @@ param(
   [string]$LauncherExe,
 
   [Parameter(Mandatory = $true)]
+  [string]$CoreExe,
+
+  [Parameter(Mandatory = $true)]
   [string]$OutputRoot,
 
   [string]$UpstreamRepo = 'skuza-oss/vodka'
@@ -16,6 +19,9 @@ $utf8 = [System.Text.UTF8Encoding]::new($false)
 
 if (-not (Test-Path -LiteralPath $LauncherExe -PathType Leaf)) {
   throw "Built launcher does not exist: $LauncherExe"
+}
+if (-not (Test-Path -LiteralPath $CoreExe -PathType Leaf)) {
+  throw "Built localized core does not exist: $CoreExe"
 }
 
 $output = [System.IO.Path]::GetFullPath($OutputRoot)
@@ -68,6 +74,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $payload 'vodka.exe') -PathType Leaf
 }
 
 Copy-Item -LiteralPath $LauncherExe -Destination (Join-Path $payload 'vodka-launcher.exe') -Force
+Copy-Item -LiteralPath $CoreExe -Destination (Join-Path $payload 'vodka.exe') -Force
 if (Test-Path -LiteralPath $zipPath) {
   Remove-Item -LiteralPath $zipPath -Force
 }

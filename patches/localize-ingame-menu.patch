@@ -1,0 +1,1383 @@
+diff --git a/crates/larp-game/src/settings.rs b/crates/larp-game/src/settings.rs
+--- a/crates/larp-game/src/settings.rs
++++ b/crates/larp-game/src/settings.rs
+@@ -9,5 +9,9 @@
+ //! at +0x4E0 and its video part at +0x628. Offsets here are of the
+ //! block, as read in the title's code.
+ 
++mod zh;
++
++pub use zh::{about, choice, label};
++
+ /// The size of a settings block.
+ pub const BLOCK_SIZE: usize = 0x6F8;
+diff --git a/crates/larp-game/src/settings/zh.rs b/crates/larp-game/src/settings/zh.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/larp-game/src/settings/zh.rs
+@@ -0,0 +1,358 @@
++use super::Setting;
++
++/// The in-game menu's Chinese label and explanation. File keys and values
++/// stay English so existing settings.ini files keep working.
++pub fn text(setting: &Setting) -> (&'static str, &'static str) {
++    match setting.key {
++        "resolution" => (
++            "分辨率",
++            "游戏渲染的输出尺寸：窗口、后缓冲和按输出尺寸创建的渲染目标。",
++        ),
++        "display_mode" => (
++            "窗口模式",
++            "无边框会填满整个显示器，支持即时 Alt+Tab；窗口模式带边框且可移动。游戏中按 Alt+Enter 切换。",
++        ),
++        "hdr" => (
++            "HDR10",
++            "以 HDR10（BT.2020 PQ）输出。需要先在 Windows 中为显示器开启 HDR；否则会安全回退到 SDR。",
++        ),
++        "frame_rate" => (
++            "帧率上限",
++            "游戏目标帧率，同时决定帧间隔和游戏时钟的最小步长。",
++        ),
++        "upscaler" => (
++            "超分辨率",
++            "将画面放大到输出分辨率的技术。可选择 NVIDIA DLSS、AMD FSR 或 Intel XeSS。",
++        ),
++        "upscaler_mode" => (
++            "超分模式",
++            "DLSS、FSR 或 XeSS 运行时的渲染比例。画质越高，显存占用越大。",
++        ),
++        "upscaler_sharpening" => (
++            "超分锐化",
++            "调整放大后画面的锐化强度，范围从关闭到 1.0。",
++        ),
++        "upscaler_sharpener" => (
++            "DLSS 锐化器",
++            "DLSS 使用的锐化滤镜：RCAS 可抑制振铃并降噪，CAS 提供对比度自适应锐化。",
++        ),
++        "ray_reconstruction" => (
++            "光线重建",
++            "使用 DLSS 对光线追踪反射和阴影降噪。需要 nvngx_dlssd.dll。",
++        ),
++        "frame_generation" => (
++            "帧生成",
++            "在游戏原始帧之间生成画面：每帧生成 1 至 3 张，即 2 倍至 4 倍。需要先开启 DLSS、FSR 或 XeSS 超分。",
++        ),
++        "frame_generator" => (
++            "帧生成器",
++            "选择在原始帧之间生成画面的技术：NVIDIA DLSS、AMD FSR 或 Intel XeSS。XeSS 在 NVIDIA/AMD 上最高 2 倍，在 Intel Arc 上最高 4 倍。",
++        ),
++        "reflex" => (
++            "NVIDIA Reflex",
++            "降低输入延迟，让驱动尽可能晚地开始游戏帧。增强模式还会让显卡保持最高频率。",
++        ),
++        "texture_detail" => (
++            "纹理细节",
++            "把所有距离的流送纹理降低一至两级。每降一级可显著减少近处纹理显存占用。",
++        ),
++        "depth_of_field" => (
++            "景深",
++            "实验性功能。关闭后不再产生景深模糊，画面全部保持清晰。",
++        ),
++        "first_person" => (
++            "第一人称视角",
++            "步行和驾驶时切换到角色第一人称。也可按 F7 切换。仅支持游戏 1.0.2.1。",
++        ),
++        "vignette" => (
++            "暗角",
++            "实验性功能。关闭后画面四角不会变暗，最终合成会略慢。",
++        ),
++        "aim_vignette" => (
++            "瞄准与高速暗角",
++            "实验性功能，仅支持游戏 1.0.2.1。关闭后瞄准或高速移动时不会变暗。",
++        ),
++        "dark_edges" => (
++            "屏幕边缘压暗",
++            "实验性功能，可能不完整。若出现方块请重新开启。关闭后画面四周不会被压暗。",
++        ),
++        "heat_haze" => (
++            "热浪扭曲",
++            "实验性功能。关闭后跳过热浪画面扭曲，同时保留天空和大气效果。",
++        ),
++        "draw_scale" => (
++            "绘制距离比例",
++            "调整物体和草地细节距离。低于 100% 时会更早剔除小物体，减少 CPU 绘制调用。",
++        ),
++        "crowd_density" => (
++            "人群密度",
++            "实时调整行人和场景人群生成密度（0% 至 150%），降低 CPU AI 和绘制负载。",
++        ),
++        "traffic_density" => (
++            "交通密度",
++            "实时调整道路车辆和停放车辆密度（0% 至 150%），降低 CPU 模拟负载。",
++        ),
++        "scaling_mode" => (
++            "游戏渲染比例",
++            "游戏自身的渲染尺寸占输出尺寸的比例。DLSS、FSR 或 XeSS 开启时会改用其渲染比例。",
++        ),
++        "taa" => (
++            "时域抗锯齿",
++            "游戏自带的 TAA。0 为关闭，大于 0 为开启，1 是默认值。",
++        ),
++        "motion_blur" => ("动态模糊", "游戏自带的动态模糊。"),
++        "motion_blur_limit" => (
++            "动态模糊长度",
++            "动态模糊的最大长度，游戏默认值为 16。",
++        ),
++        "motion_blur_scale" => (
++            "动态模糊强度",
++            "动态模糊长度的倍率，游戏默认值为 1。",
++        ),
++        "gamma" => (
++            "伽马",
++            "画面伽马值。游戏默认档位为 15，对应伽马约 2.4。",
++        ),
++        "sync_interval" => (
++            "垂直同步间隔",
++            "每个画面等待多少次显示器刷新；仅在帧率上限为 0 时限制帧率。",
++        ),
++        "desired_fps" => (
++            "期望帧率",
++            "游戏保留的另一个目标帧率，目前未确认其读取位置。",
++        ),
++        "directional_shadow_quality" => ("阳光阴影质量", "太阳方向光的阴影质量。"),
++        "global_illumination_quality" => ("全局光照质量", "全局光照效果的质量。"),
++        "graphics_quality_preset" => (
++            "画质预设",
++            "游戏图形预设编号，目前未确认其读取位置。",
++        ),
++        "lighting_quality" => ("光照质量", "场景光照效果的质量。"),
++        "local_shadow_quality" => ("局部阴影质量", "局部光源阴影的质量。"),
++        "mirror_quality" => ("镜面反射质量", "镜面反射效果的质量。"),
++        "particle_quality" => ("粒子质量", "粒子效果的质量。"),
++        "reflection_quality" => ("反射质量", "反射效果的质量。"),
++        "subsurface_scatter_quality" => (
++            "次表面散射",
++            "皮肤等材质的次表面散射质量。",
++        ),
++        "tessellation" => ("曲面细分", "曲面细分等级。"),
++        "texture_quality" => ("纹理质量", "纹理质量，目前未确认其读取位置。"),
++        "volumetrics_quality" => (
++            "体积效果质量",
++            "雾、体积光等体积效果的质量。",
++        ),
++        "water_quality" => ("水面质量", "水面效果的质量。"),
++        "async_compute_enabled" => (
++            "异步计算",
++            "允许游戏在异步计算队列上执行渲染工作。",
++        ),
++        "alpha_transmission" => (
++            "薄表面透光",
++            "树叶、布料等薄表面透光效果的质量。",
++        ),
++        "bvh_quality" => (
++            "光线追踪结构质量",
++            "光线追踪加速结构的质量。",
++        ),
++        "damage_models_enabled" => ("损伤模型", "车辆和物体的损伤模型。"),
++        "decal_quality" => ("贴花质量", "贴花效果的质量。"),
++        "decoration_resolution_shift" => (
++            "装饰纹理分辨率",
++            "装饰纹理的降采样级数，按 2 的幂计算。",
++        ),
++        "deepsurface_quality" => (
++            "深表面质量",
++            "雪、泥、沙等可变形深表面的质量。",
++        ),
++        "directional_screen_space_shadow_quality" => (
++            "阳光屏幕空间阴影",
++            "太阳方向光屏幕空间阴影的质量。",
++        ),
++        "fur_display_quality" => ("毛发显示质量", "毛发显示效果的质量。"),
++        "grass_lod" => ("草地细节距离", "草地细节显示距离的倍率。"),
++        "hair_gpu_memory_budget" => (
++            "头发显存预算",
++            "头发效果可使用的显卡显存预算。",
++        ),
++        "hair_simulation_quality" => ("头发模拟质量", "头发模拟效果的质量。"),
++        "lod_scale" => ("物体细节距离", "物体细节显示距离的倍率。"),
++        "tex_lod_scale_global" => ("纹理距离：全部", "全部纹理的细节距离倍率。"),
++        "tex_lod_scale_mat_high" => (
++            "纹理距离：高细节材质",
++            "高细节材质的纹理细节距离倍率。",
++        ),
++        "tex_lod_scale_mat_med" => (
++            "纹理距离：中细节材质",
++            "中细节材质的纹理细节距离倍率。",
++        ),
++        "tex_lod_scale_mat_low" => (
++            "纹理距离：低细节材质",
++            "低细节材质的纹理细节距离倍率。",
++        ),
++        "tex_lod_scale_buildings" => (
++            "纹理距离：建筑",
++            "建筑纹理的细节距离倍率。",
++        ),
++        "tex_lod_scale_objects" => (
++            "纹理距离：物体",
++            "物体纹理的细节距离倍率。",
++        ),
++        "tex_lod_scale_hd" => (
++            "纹理距离：高清模型",
++            "高清模型纹理的细节距离倍率。",
++        ),
++        "tex_lod_scale_orphan_hd" => (
++            "纹理距离：独立高清模型",
++            "没有父级的高清模型纹理细节距离倍率。",
++        ),
++        "tex_lod_scale_lod" => (
++            "纹理距离：远景模型",
++            "远景模型纹理的细节距离倍率。",
++        ),
++        "tex_lod_scale_slod1" => ("纹理距离：远 1 级", "远景模型 1 级的纹理距离倍率。"),
++        "tex_lod_scale_slod2" => ("纹理距离：远 2 级", "远景模型 2 级的纹理距离倍率。"),
++        "tex_lod_scale_slod3" => ("纹理距离：远 3 级", "远景模型 3 级的纹理距离倍率。"),
++        "tex_lod_scale_slod4" => ("纹理距离：远 4 级", "远景模型 4 级的纹理距离倍率。"),
++        "small_cull_threshold" => (
++            "小物体剔除尺寸",
++            "小于该尺寸的小物体将不再绘制。",
++        ),
++        "max_tex_upgrades_per_frame" => (
++            "每帧纹理升级数",
++            "纹理流送每帧最多执行的纹理升级次数。",
++        ),
++        "texture_streaming_quality" => ("纹理流送质量", "纹理流送效果的质量。"),
++        "lens_flares_screen_res_div_exponent" => (
++            "镜头光晕分辨率",
++            "镜头光晕相对屏幕分辨率的 2 的幂降采样级数。",
++        ),
++        "ped_max_texture_quality" => ("人物纹理上限", "人物可使用的最高纹理质量。"),
++        "ped_prop_max_texture_quality" => (
++            "人物道具纹理上限",
++            "人物道具可使用的最高纹理质量。",
++        ),
++        "pom_quality" => ("视差遮蔽质量", "视差遮蔽贴图效果的质量。"),
++        "rt_directional_shadows" => ("光追阳光阴影", "太阳方向光的光线追踪阴影。"),
++        "rt_local_shadows" => ("光追局部阴影", "局部光源的光线追踪阴影。"),
++        "rt_lod_light_shadows" => (
++            "光追远景灯光",
++            "远处灯光的光线追踪阴影。",
++        ),
++        "rt_dynamic_shadows" => (
++            "光追动态阴影",
++            "移动物体的光线追踪阴影。",
++        ),
++        "shadow_alpha_shadow_quality" => (
++            "透光表面阴影质量",
++            "树叶、栅栏等透光表面阴影的质量。",
++        ),
++        "shadow_alpha_tinted_shadows" => (
++            "透光彩色阴影",
++            "透光表面产生的彩色阴影。",
++        ),
++        "shadow_grass_shadows" => ("草地阴影", "草地阴影的质量。"),
++        "shadow_long_shadows" => ("长阴影", "启用长距离阴影。"),
++        "shadow_particle_shadows" => ("粒子阴影", "粒子效果产生的阴影。"),
++        "shadow_soft_shadows" => ("柔和阴影", "柔和阴影的质量。"),
++        "sharpen_intensity" => (
++            "锐化强度（高级）",
++            "高级设置中的另一项锐化强度，目前未确认其读取位置。",
++        ),
++        "ssro_sample_count" => (
++            "屏幕空间采样数",
++            "屏幕空间反射与遮蔽使用的采样数。",
++        ),
++        "transfer_queues_enabled" => ("传输队列", "允许游戏使用传输队列。"),
++        "tree_quality" => ("树木质量", "树木渲染效果的质量。"),
++        "tree_tessellation_enabled" => ("树木曲面细分", "为树木启用曲面细分。"),
++        "imposter_quality" => (
++            "远景替代模型质量",
++            "远处物体所用平面替代模型的质量。",
++        ),
++        "vehicle_lod_bias" => ("车辆细节偏移", "车辆模型细节等级偏移。"),
++        "vehicle_max_texture_quality" => (
++            "车辆纹理上限",
++            "车辆可使用的最高纹理质量。",
++        ),
++        "vehicle_hd_count" => (
++            "高清车辆数",
++            "同时以高清细节显示的车辆数量。",
++        ),
++        "volumetrics_lighting_quality" => (
++            "体积光照质量",
++            "体积效果的光照质量。",
++        ),
++        "volumetrics_raymarch_resolution_unclamped" => (
++            "体积效果全分辨率",
++            "体积效果光线步进使用未限制的完整分辨率。",
++        ),
++        "water_lighting_quality" => ("水面光照质量", "水面光照效果的质量。"),
++        "water_reflection_res_x" => ("水面反射宽度", "水面反射贴图的宽度。"),
++        "water_reflection_res_y" => ("水面反射高度", "水面反射贴图的高度。"),
++        "water_reflection_ssr" => (
++            "水面屏幕空间反射",
++            "为水面启用屏幕空间反射。",
++        ),
++        "water_simulation_quality" => ("水面模拟质量", "水面模拟效果的质量。"),
++        "water_surface_wave_sim_quality" => (
++            "水波模拟质量",
++            "水面波浪模拟效果的质量。",
++        ),
++        "water_tessellation_quality" => ("水面曲面细分", "水面曲面细分的质量。"),
++        "weapon_max_texture_quality" => ("武器纹理上限", "武器可使用的最高纹理质量。"),
++        "world_height_shadow_quality" => (
++            "高度图阴影质量",
++            "世界高度图阴影的质量。",
++        ),
++        "map_msaa" => ("地图多重采样", "地图的多重采样设置。"),
++        "vrs_enabled" => ("可变速率着色", "启用可变速率着色。"),
++        "timecycle_quality" => ("昼夜效果质量", "昼夜循环效果的质量。"),
++        "manual_mip_bias" => (
++            "纹理层级偏移",
++            "手动添加的纹理层级偏移。负值更锐利，正值更模糊。",
++        ),
++        _ => (setting.label, setting.about),
++    }
++}
++
++pub fn label(setting: &Setting) -> &'static str {
++    text(setting).0
++}
++
++pub fn about(setting: &Setting) -> &'static str {
++    text(setting).1
++}
++
++pub fn choice(text: &str) -> &str {
++    match text {
++        "off" => "关",
++        "on" => "开",
++        "low" => "低",
++        "medium" => "中",
++        "high" => "高",
++        "ultra" => "极高",
++        "borderless" => "无边框",
++        "windowed" => "窗口",
++        "native" => "原生",
++        "ultra quality" => "极高画质",
++        "quality" => "质量",
++        "balanced" => "均衡",
++        "performance" => "性能",
++        "ultra performance" => "极致性能",
++        "boost" => "增强",
++        "full" => "完整",
++        "1 level down" => "降低 1 级",
++        "2 levels down" => "降低 2 级",
++        "auto" => "自动",
++        "keys" => "键鼠",
++        "xbox" => "Xbox",
++        "playstation" => "PlayStation",
++        "tap" => "点按 A",
++        "holda" => "按住 A",
++        "click" => "单击左摇杆",
++        "hold" => "按住左摇杆",
++        "auto (1.5s)" => "自动（1.5 秒）",
++        _ => text,
++    }
++}
+diff --git a/crates/larp-gpu/src/overlay.rs b/crates/larp-gpu/src/overlay.rs
+index e929496..4488c55 100644
+--- a/crates/larp-gpu/src/overlay.rs
++++ b/crates/larp-gpu/src/overlay.rs
+@@ -141,6 +141,11 @@ pub fn show(panel: Panel) {
+     put(Place::Middle, panel);
+ }
+ 
++/// How many panel columns `text` occupies. CJK takes two columns.
++pub fn text_columns(text: &str) -> usize {
++    text.chars().map(font::columns).sum()
++}
++
+ /// Shows no panel in the middle from the next present on.
+ pub fn hide() {
+     take_away(Place::Middle);
+@@ -594,16 +599,18 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+         fill(one, one, width.saturating_sub(one), (one + stripe).min(height), p.accent);
+     }
+     for (column, top, big, text, colour) in texts {
+-        for (i, c) in text.chars().enumerate() {
+-            let column = column + i as u32 * big;
+-            if column + big > u32::from(panel.columns) {
++        let mut at = column;
++        for c in text.chars() {
++            let cells = font::columns(c) as u32 * big;
++            if at + cells > u32::from(panel.columns) {
+                 break;
+             }
+             if c == ' ' {
++                at += cells;
+                 continue;
+             }
+             let glyph = font::glyph(c);
+-            let left = look.margin + column * CELL_W + big;
++            let left = look.margin + at * CELL_W + big;
+             // The picture's pixels for one of the glyph's.
+             let k = look.scale * big as f32;
+             let (x0, y0) = (px(left), px(top));
+@@ -632,6 +639,7 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+                     }
+                 }
+             }
++            at += cells;
+         }
+     }
+     Picture {
+diff --git a/crates/larp-gpu/src/overlay/font.rs b/crates/larp-gpu/src/overlay/font.rs
+index 3e741f3..ad645c8 100644
+--- a/crates/larp-gpu/src/overlay/font.rs
++++ b/crates/larp-gpu/src/overlay/font.rs
+@@ -4,6 +4,9 @@
+ //! by `/`. [`glyph`] smooths them to ten by eighteen (Scale2x), which
+ //! rounds the diagonals.
+ 
++use std::collections::HashMap;
++use std::sync::{Mutex, OnceLock};
++
+ /// Glyphs from 0x20 (space) to 0x7E (tilde).
+ const GLYPHS: [&str; 95] = [
+     "...../...../...../...../...../...../...../...../.....", // space
+@@ -127,9 +130,39 @@ fn rows(c: char) -> [u8; HEIGHT] {
+     out
+ }
+ 
++/// How many grid columns `c` takes. CJK text gets two columns and a
++/// twenty-pixel glyph; printable ASCII gets one and the hand-drawn glyph.
++pub(crate) fn columns(c: char) -> usize {
++    if c.is_ascii() {
++        1
++    } else if is_wide(c) {
++        2
++    } else {
++        1
++    }
++}
++
++fn is_wide(c: char) -> bool {
++    matches!(
++        c as u32,
++        0x1100..=0x115F
++            | 0x2E80..=0xA4CF
++            | 0xAC00..=0xD7A3
++            | 0xF900..=0xFAFF
++            | 0xFE10..=0xFE19
++            | 0xFE30..=0xFE6F
++            | 0xFF00..=0xFF60
++            | 0xFFE0..=0xFFE6
++            | 0x20000..=0x3FFFD
++    )
++}
++
+ /// The glyph of `c` smoothed to twice its size: `2 * HEIGHT` rows of
+ /// `2 * WIDTH` pixels, true where set.
+ pub(crate) fn glyph(c: char) -> [[bool; 2 * WIDTH]; 2 * HEIGHT] {
++    if !c.is_ascii() {
++        return cjk_glyph(c).unwrap_or_else(box_glyph);
++    }
+     let rows = rows(c);
+     let at = |x: isize, y: isize| {
+         (0..WIDTH as isize).contains(&x)
+@@ -173,3 +206,146 @@ pub(crate) fn glyph(c: char) -> [[bool; 2 * WIDTH]; 2 * HEIGHT] {
+     }
+     out
+ }
++
++fn box_glyph() -> [[bool; 2 * WIDTH]; 2 * HEIGHT] {
++    let mut out = [[false; 2 * WIDTH]; 2 * HEIGHT];
++    for row in &mut out[1..2 * HEIGHT - 1] {
++        row[1] = true;
++        row[2 * WIDTH - 2] = true;
++    }
++    for x in 1..2 * WIDTH - 1 {
++        out[1][x] = true;
++        out[2 * HEIGHT - 2][x] = true;
++    }
++    out
++}
++
++/// The Microsoft YaHei UI glyph of a non-ASCII character, sampled into
++/// the overlay's twenty-by-eighteen cell. Windows has the font; no font
++/// file is shipped with the layer.
++#[cfg(windows)]
++fn cjk_glyph(c: char) -> Option<[[bool; 2 * WIDTH]; 2 * HEIGHT]> {
++    static CACHE: OnceLock<Mutex<HashMap<char, [[bool; 2 * WIDTH]; 2 * HEIGHT]>>> = OnceLock::new();
++    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
++    if let Some(glyph) = cache.lock().unwrap_or_else(|e| e.into_inner()).get(&c) {
++        return Some(*glyph);
++    }
++
++    let glyph = raster_cjk(c)?;
++    cache
++        .lock()
++        .unwrap_or_else(|e| e.into_inner())
++        .insert(c, glyph);
++    Some(glyph)
++}
++
++#[cfg(not(windows))]
++fn cjk_glyph(_c: char) -> Option<[[bool; 2 * WIDTH]; 2 * HEIGHT]> {
++    None
++}
++
++#[cfg(windows)]
++fn raster_cjk(c: char) -> Option<[[bool; 2 * WIDTH]; 2 * HEIGHT]> {
++    use std::ffi::c_void;
++    use std::ptr;
++
++    use windows::core::w;
++    use windows::Win32::Foundation::COLORREF;
++    use windows::Win32::Graphics::Gdi::{
++        ANTIALIASED_QUALITY, BI_RGB, BITMAPINFO, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET,
++        DEFAULT_PITCH, DIB_RGB_COLORS, DeleteDC, DeleteObject, CreateCompatibleDC, CreateDIBSection,
++        CreateFontW, HGDIOBJ, OUT_DEFAULT_PRECIS, SelectObject, SetBkMode, SetTextColor, TextOutW,
++        TRANSPARENT,
++    };
++
++    const W: usize = 2 * WIDTH;
++    const H: usize = 2 * HEIGHT;
++    let dc = unsafe { CreateCompatibleDC(None) };
++    if dc.0.is_null() {
++        return None;
++    }
++
++    let mut info = BITMAPINFO::default();
++    info.bmiHeader.biSize = size_of_val(&info.bmiHeader) as u32;
++    info.bmiHeader.biWidth = W as i32;
++    info.bmiHeader.biHeight = -(H as i32);
++    info.bmiHeader.biPlanes = 1;
++    info.bmiHeader.biBitCount = 32;
++    info.bmiHeader.biCompression = BI_RGB.0;
++    let mut bits: *mut c_void = ptr::null_mut();
++    let bitmap = unsafe {
++        CreateDIBSection(
++            Some(dc),
++            &info,
++            DIB_RGB_COLORS,
++            &mut bits,
++            None,
++            0,
++        )
++    }
++    .ok()?;
++    if bits.is_null() {
++        unsafe {
++            let _ = DeleteDC(dc);
++        }
++        return None;
++    }
++
++    let old_bitmap = unsafe { SelectObject(dc, HGDIOBJ(bitmap.0)) };
++    let font = unsafe {
++        CreateFontW(
++            -18,
++            0,
++            0,
++            0,
++            400,
++            0,
++            0,
++            0,
++            DEFAULT_CHARSET,
++            OUT_DEFAULT_PRECIS,
++            CLIP_DEFAULT_PRECIS,
++            ANTIALIASED_QUALITY,
++            DEFAULT_PITCH.0 as u32,
++            w!("Microsoft YaHei UI"),
++        )
++    };
++    let old_font = unsafe { SelectObject(dc, HGDIOBJ(font.0)) };
++
++    unsafe {
++        ptr::write_bytes(bits, 0, W * H * 4);
++        SetBkMode(dc, TRANSPARENT);
++        SetTextColor(dc, COLORREF(0x00FF_FFFF));
++        let _ = TextOutW(dc, 1, 0, &[c as u16]);
++    }
++
++    let bytes = unsafe { std::slice::from_raw_parts(bits.cast::<u8>(), W * H * 4) };
++    let mut out = [[false; W]; H];
++    for y in 0..H {
++        for x in 0..W {
++            let at = (y * W + x) * 4;
++            out[y][x] = bytes[at] > 40 || bytes[at + 1] > 40 || bytes[at + 2] > 40;
++        }
++    }
++
++    unsafe {
++        SelectObject(dc, old_font);
++        SelectObject(dc, old_bitmap);
++        let _ = DeleteObject(HGDIOBJ(font.0));
++        let _ = DeleteObject(HGDIOBJ(bitmap.0));
++        let _ = DeleteDC(dc);
++    }
++    Some(out)
++}
++
++#[cfg(all(test, windows))]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn chinese_uses_a_wide_glyph_with_pixels() {
++        assert_eq!(columns('热'), 2);
++        let glyph = raster_cjk('热').expect("Microsoft YaHei UI glyph");
++        assert!(glyph.iter().flatten().any(|&pixel| pixel));
++    }
++}
+diff --git a/crates/larp-hle/src/settings.rs b/crates/larp-hle/src/settings.rs
+index 170a4a8..9194969 100644
+--- a/crates/larp-hle/src/settings.rs
++++ b/crates/larp-hle/src/settings.rs
+@@ -30,7 +30,10 @@ use std::sync::Mutex;
+ use std::sync::atomic::{AtomicBool, Ordering};
+ 
+ use larp_game::hooks::SettingsManager;
+-use larp_game::settings::{BLOCK_SIZE, Kind, SETTINGS, ScreenEffect, Setting, Target, When, size, size_of};
++use larp_game::settings::{
++    BLOCK_SIZE, Kind, SETTINGS, ScreenEffect, Setting, Target, When, choice as choice_text, size,
++    size_of,
++};
+ 
+ pub use menu::{
+     BACK, CONFIRM, DOWN, FIRST_PERSON, LEFT, NEXT_PAGE, PREV_PAGE, RIGHT, TOGGLE, UP, input,
+@@ -85,11 +88,13 @@ impl Opt {
+ 
+     fn text(&self, pick: Pick) -> String {
+         match pick {
+-            Some(i) => self.def.choices[i].text.to_owned(),
+-            None if let Some(ours) = self.def.target.layer_default() => format!("default ({ours})"),
++            Some(i) => choice_text(self.def.choices[i].text).to_owned(),
++            None if let Some(ours) = self.def.target.layer_default() => {
++                format!("默认（{}）", choice_text(ours))
++            }
+             None => match self.title {
+-                Some(v) => format!("title ({})", self.number(v)),
+-                None => "title".to_owned(),
++                Some(v) => format!("游戏（{}）", self.number(v)),
++                None => "游戏原值".to_owned(),
+             },
+         }
+     }
+@@ -97,7 +102,7 @@ impl Opt {
+     /// A number as its choice's text if one has it.
+     fn number(&self, v: f64) -> String {
+         if let Some(c) = self.def.choices.iter().find(|c| (c.value - v).abs() < 1e-4) {
+-            return c.text.to_owned();
++            return choice_text(c.text).to_owned();
+         }
+         if let Target::OutputSize { .. } = self.def.target {
+             let (w, h) = size_of(v);
+diff --git a/crates/larp-hle/src/settings/menu.rs b/crates/larp-hle/src/settings/menu.rs
+index 8c43640..0cc8c07 100644
+--- a/crates/larp-hle/src/settings/menu.rs
++++ b/crates/larp-hle/src/settings/menu.rs
+@@ -7,13 +7,13 @@
+ 
+ use std::time::{Duration, Instant};
+ 
+-use larp_game::settings::{Page, Target, When};
++use larp_game::settings::{Page, Target, When, about as setting_about, label as setting_label};
+ use larp_gpu::overlay::{self, Band, Panel, Row, Span, Tone};
+ 
+ use crate::modules::gameinput::mnk;
+ use crate::vehicle::AutoCenterMode;
+ 
+-use super::{Pick, QUEUED, State, file, save, state};
++use super::{Pick, QUEUED, State, save, state};
+ 
+ /// The menu's actions, as bits of what is held.
+ pub const UP: u32 = 1;
+@@ -210,25 +210,27 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
+             s.menu.rebind_swallow = true;
+             let meta = mnk::CONTROLS[rb.control_idx];
+             if vk == 0x1B /* Esc */ {
+-                s.menu.note = Some("Rebind cancelled.".to_owned());
++                s.menu.note = Some("已取消重新绑定。".to_owned());
+             } else if vk == 0x2E /* Delete */ {
+                 s.menu.note = Some(match mnk::set_binding(meta.key, None) {
+                     Ok(path) => format!(
+-                        "Cleared {} (saved {}).",
+-                        meta.label,
++                        "已清除 {}（已保存到 {}）。",
++                        control_label(meta.key),
+                         path.file_name().and_then(|n| n.to_str()).unwrap_or("bindings.ini")
+                     ),
+-                    Err(e) => format!("Cleared {}, could not save ({e}).", meta.label),
++                    Err(e) => format!("已清除 {}，但保存失败（{e}）。", control_label(meta.key)),
+                 });
+             } else {
+                 let name = mnk::vk_name(vk);
+                 s.menu.note = Some(match mnk::set_binding(meta.key, Some(vk)) {
+                     Ok(path) => format!(
+-                        "Bound {} -> {name} ({}).",
+-                        meta.label,
++                        "已将 {} 绑定到 {name}（{}）。",
++                        control_label(meta.key),
+                         path.file_name().and_then(|n| n.to_str()).unwrap_or("bindings.ini")
+                     ),
+-                    Err(e) => format!("Could not bind {} -> {name} ({e}).", meta.label),
++                    Err(e) => {
++                        format!("无法将 {} 绑定到 {name}（{e}）。", control_label(meta.key))
++                    }
+                 });
+             }
+             show(s);
+@@ -360,26 +362,30 @@ fn control_choice_text(row: ControlRow, idx: usize) -> String {
+         | ControlRow::KeyboardDriving
+         | ControlRow::NativeActions
+         | ControlRow::WheelWeaponSwitch => {
+-            if idx != 0 { "on" } else { "off" }.to_owned()
++            if idx != 0 { "开" } else { "关" }.to_owned()
+         }
+-        ControlRow::SprintMode => mnk::SprintMode::ALL
+-            .get(idx)
+-            .copied()
+-            .unwrap_or_default()
+-            .as_str()
+-            .to_owned(),
++        ControlRow::SprintMode => larp_game::settings::choice(
++            mnk::SprintMode::ALL
++                .get(idx)
++                .copied()
++                .unwrap_or_default()
++                .as_str(),
++        )
++        .to_owned(),
+         ControlRow::VehicleAutoCenter => match idx {
+-            0 => "off",
+-            1 => "auto (1.5s)",
+-            _ => "on",
++            0 => "关",
++            1 => "自动（1.5 秒）",
++            _ => "开",
+         }
+         .to_owned(),
+-        ControlRow::PromptStyle => mnk::PromptMode::ALL
+-            .get(idx)
+-            .copied()
+-            .unwrap_or_default()
+-            .as_str()
+-            .to_owned(),
++        ControlRow::PromptStyle => larp_game::settings::choice(
++            mnk::PromptMode::ALL
++                .get(idx)
++                .copied()
++                .unwrap_or_default()
++                .as_str(),
++        )
++        .to_owned(),
+         ControlRow::Bind(_) | ControlRow::ResetDefaults => String::new(),
+     }
+ }
+@@ -394,27 +400,33 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
+     let res = match row {
+         ControlRow::AimSensitivity => {
+             let v = AIM_SENS_STEPS[idx.min(AIM_SENS_STEPS.len() - 1)];
+-            mnk::set_aim_sensitivity(v).map(|p| format!("AimSensitivity -> {v:.4} ({})", file_label(&p)))
++            mnk::set_aim_sensitivity(v).map(|p| format!("瞄准灵敏度 → {v:.4}（{}）", file_label(&p)))
+         }
+         ControlRow::StickSensitivity => {
+             let v = STICK_SENS_STEPS[idx.min(STICK_SENS_STEPS.len() - 1)];
+-            mnk::set_stick_sensitivity(v).map(|p| format!("Sensitivity -> {v:.3} ({})", file_label(&p)))
++            mnk::set_stick_sensitivity(v).map(|p| format!("右摇杆灵敏度 → {v:.3}（{}）", file_label(&p)))
+         }
+         ControlRow::InvertY => {
+             let on = idx != 0;
+             mnk::set_invert_y(on).map(|p| {
+-                format!("InvertY -> {} ({})", if on { "on" } else { "off" }, file_label(&p))
++                format!("反转垂直视角 → {}（{}）", if on { "开" } else { "关" }, file_label(&p))
+             })
+         }
+         ControlRow::SprintMode => {
+             let mode = mnk::SprintMode::ALL.get(idx).copied().unwrap_or_default();
+             mnk::set_sprint_mode(mode)
+-                .map(|p| format!("SprintMode -> {} ({})", mode.as_str(), file_label(&p)))
++                .map(|p| {
++                    format!(
++                        "冲刺模式 → {}（{}）",
++                        larp_game::settings::choice(mode.as_str()),
++                        file_label(&p)
++                    )
++                })
+         }
+         ControlRow::KeyboardDriving => {
+             let on = idx != 0;
+             mnk::set_keyboard_driving(on).map(|p| {
+-                format!("KeyboardDriving -> {} ({})", if on { "on" } else { "off" }, file_label(&p))
++                format!("键盘驾驶 → {}（{}）", if on { "开" } else { "关" }, file_label(&p))
+             })
+         }
+         ControlRow::VehicleAutoCenter => {
+@@ -424,20 +436,20 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
+                 _ => AutoCenterMode::On,
+             };
+             mnk::set_vehicle_auto_center_mode(mode)
+-                .map(|p| format!("VehicleAutoCenter -> {} ({})", mode.as_str(), file_label(&p)))
++                .map(|p| format!("车辆视角自动回正 → {}（{}）", mode.as_str(), file_label(&p)))
+         }
+         ControlRow::NativeActions => {
+             let on = idx != 0;
+             mnk::set_native_actions_enabled(on).map(|p| {
+-                format!("NativeActions -> {} ({})", if on { "on" } else { "off" }, file_label(&p))
++                format!("原生 PC 操作 → {}（{}）", if on { "开" } else { "关" }, file_label(&p))
+             })
+         }
+         ControlRow::WheelWeaponSwitch => {
+             let on = idx != 0;
+             mnk::set_wheel_weapon_switch_enabled(on).map(|p| {
+                 format!(
+-                    "WheelWeaponSwitch -> {} ({})",
+-                    if on { "on" } else { "off" },
++                    "滚轮切换武器 → {}（{}）",
++                    if on { "开" } else { "关" },
+                     file_label(&p)
+                 )
+             })
+@@ -445,14 +457,18 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
+         ControlRow::PromptStyle => {
+             let mode = mnk::PromptMode::ALL.get(idx).copied().unwrap_or_default();
+             mnk::set_prompt_mode(mode).map(|p| {
+-                format!("Prompts -> {} (next start, {})", mode.as_str(), file_label(&p))
++                format!(
++                    "按键提示样式 → {}（下次启动，{}）",
++                    larp_game::settings::choice(mode.as_str()),
++                    file_label(&p)
++                )
+             })
+         }
+         ControlRow::Bind(_) | ControlRow::ResetDefaults => return,
+     };
+     s.menu.note = Some(match res {
+         Ok(msg) => msg,
+-        Err(e) => format!("Could not save bindings.ini ({e})."),
++        Err(e) => format!("无法保存 bindings.ini（{e}）。"),
+     });
+ }
+ 
+@@ -487,7 +503,9 @@ fn act_on_controls(s: &mut State, act: u32) {
+         s.menu.page = (s.menu.page + 1) % PAGE_COUNT;
+     } else if act & CONFIRM != 0 {
+         if !mnk::enabled() {
+-            s.menu.note = Some("Mouse & Keyboard inactive (check Enabled=1 or bindings.ini syntax).".to_owned());
++            s.menu.note = Some(
++                "鼠标键盘未启用（请检查 Enabled=1 或 bindings.ini 格式）。".to_owned(),
++            );
+             return;
+         }
+         match row {
+@@ -498,10 +516,10 @@ fn act_on_controls(s: &mut State, act: u32) {
+             ControlRow::ResetDefaults => {
+                 s.menu.note = Some(match mnk::reset_defaults() {
+                     Ok(p) => format!(
+-                        "Reset controls to defaults ({}).",
++                        "已恢复默认控制（{}）。",
+                         p.file_name().and_then(|n| n.to_str()).unwrap_or("bindings.ini")
+                     ),
+-                    Err(e) => format!("Could not reset bindings.ini ({e})."),
++                    Err(e) => format!("无法重置 bindings.ini（{e}）。"),
+                 });
+             }
+             _ => s.menu.edit = Some(control_current_idx(row)),
+@@ -560,7 +578,7 @@ fn act_on(s: &mut State, act: u32) {
+         match s.opts[o].def.env.filter(|_| s.opts[o].env.is_some()) {
+             Some(var) => {
+                 s.menu.note = Some(format!(
+-                    "Fixed by {var} in the environment: not changed here."
++                    "已由环境变量 {var} 固定，无法在此修改。"
+                 ))
+             }
+             None => s.menu.edit = Some(index(s.opts[o].wanted)),
+@@ -619,15 +637,31 @@ fn change(s: &mut State, o: usize, to: Pick) {
+ 
+ fn wrap(text: &str, width: usize) -> Vec<String> {
+     let mut lines = vec![String::new()];
++    let mut used = 0;
+     for word in text.split_whitespace() {
+-        let line = lines.last_mut().expect("one line at least");
+-        if !line.is_empty() && line.len() + 1 + word.len() > width {
++        let word_width = overlay::text_columns(word);
++        if used > 0 && used + 1 + word_width > width {
+             lines.push(word.to_owned());
+-        } else {
+-            if !line.is_empty() {
+-                line.push(' ');
++            used = word_width;
++            continue;
++        }
++        if used > 0 {
++            lines.last_mut().expect("one line at least").push(' ');
++            used += 1;
++        }
++        if word_width <= width.saturating_sub(used) {
++            lines.last_mut().expect("one line at least").push_str(word);
++            used += word_width;
++            continue;
++        }
++        for c in word.chars() {
++            let cells = overlay::text_columns(&c.to_string());
++            if used > 0 && used + cells > width {
++                lines.push(String::new());
++                used = 0;
+             }
+-            line.push_str(word);
++            lines.last_mut().expect("one line at least").push(c);
++            used += cells;
+         }
+     }
+     lines
+@@ -647,23 +681,48 @@ fn rule() -> Row {
+ 
+ fn when_text(when: When) -> (&'static str, Tone) {
+     match when {
+-        When::Now => ("now", Tone::Now),
+-        When::Reset => ("now, resets", Tone::Now),
+-        When::Start(_) => ("next start", Tone::Later),
++        When::Now => ("立即", Tone::Now),
++        When::Reset => ("立即重置", Tone::Now),
++        When::Start(_) => ("下次启动", Tone::Later),
++    }
++}
++
++fn when_long(when: When) -> String {
++    match when {
++        When::Now => "立即生效。".to_owned(),
++        When::Reset => "立即生效：游戏会重建渲染器资源。".to_owned(),
++        When::Start(_) => "下次启动游戏时生效。".to_owned(),
++    }
++}
++
++fn tail_for_columns(text: &str, width: usize) -> String {
++    if overlay::text_columns(text) <= width {
++        return text.to_owned();
++    }
++    let mut used = 3;
++    let mut tail = String::new();
++    for c in text.chars().rev() {
++        let cells = overlay::text_columns(&c.to_string());
++        if used + cells > width {
++            break;
++        }
++        tail.insert(0, c);
++        used += cells;
+     }
++    format!("...{tail}")
+ }
+ 
+ fn title_bar(page: usize) -> Row {
+-    let mut title = vec![span(1, "Settings", Tone::Heading)];
+-    let mut column = 42;
+-    for (i, name) in ["Picture", "Untested", "Controls"].iter().enumerate() {
++    let mut title = vec![span(1, "设置", Tone::Heading)];
++    let mut column = 38;
++    for (i, name) in ["画面", "未测试", "控制"].iter().enumerate() {
+         let tone = if i == page { Tone::Value } else { Tone::Dim };
+         let text = if i == page {
+             format!("[{name}]")
+         } else {
+             format!(" {name} ")
+         };
+-        let width = text.len() as u16 + 1;
++        let width = overlay::text_columns(&text) as u16 + 1;
+         title.push(span(column, text, tone));
+         column += width;
+     }
+@@ -673,77 +732,172 @@ fn title_bar(page: usize) -> Row {
+ fn control_row_view(r: ControlRow) -> (&'static str, String, &'static str, &'static str) {
+     match r {
+         ControlRow::AimSensitivity => (
+-            "Aim sensitivity",
++            "瞄准灵敏度",
+             format!("{:.4}", mnk::aim_sensitivity()),
+             "now",
+-            "1:1 native mouse sensitivity (rad/count). Hotkeys: [ / ] adjust live.",
++            "原生 1:1 鼠标灵敏度。游戏中可用 [ / ] 实时调整。",
+         ),
+         ControlRow::StickSensitivity => (
+-            "Stick sensitivity",
++            "右摇杆灵敏度",
+             format!("{:.3}", mnk::stick_sensitivity()),
+             "now",
+-            "Mouse-to-right-stick speed (used on weapon wheel and Alt RightStickMouse).",
++            "鼠标模拟右摇杆的速度，用于武器轮盘和按住 Alt 的右摇杆模式。",
+         ),
+         ControlRow::InvertY => (
+-            "Invert Y",
+-            if mnk::invert_y() { "on" } else { "off" }.to_owned(),
++            "反转垂直视角",
++            if mnk::invert_y() { "开" } else { "关" }.to_owned(),
+             "now",
+-            "Invert vertical 1:1 mouse aiming.",
++            "反转 1:1 鼠标瞄准的垂直方向。",
+         ),
+         ControlRow::SprintMode => (
+-            "Sprint mode",
+-            mnk::sprint_mode().as_str().to_owned(),
++            "冲刺模式",
++            larp_game::settings::choice(mnk::sprint_mode().as_str()).to_owned(),
+             "now",
+-            "Optional Auto-Sprint mode: tap (auto-tap A), holda (hold A), click/hold (LS for Standard FPS).",
++            "可选自动冲刺方式：点按 A、按住 A、单击左摇杆或按住左摇杆。",
+         ),
+         ControlRow::KeyboardDriving => (
+-            "Keyboard driving",
+-            if mnk::keyboard_driving_setting() { "on" } else { "off" }.to_owned(),
++            "键盘驾驶",
++            if mnk::keyboard_driving_setting() { "开" } else { "关" }.to_owned(),
+             "now",
+-            "W/S gas/brake, Shift/Ctrl lean, Space handbrake (boats keep jump), Q/E aircraft yaw. F5 toggles.",
++            "W/S 油门和刹车，Shift/Ctrl 倾斜，空格手刹，Q/E 飞机偏航。F5 开关。",
+         ),
+         ControlRow::VehicleAutoCenter => (
+-            "Vehicle auto-center",
++            "车辆视角自动回正",
+             match mnk::vehicle_auto_center_mode() {
+-                AutoCenterMode::Off => "off",
+-                AutoCenterMode::Auto => "auto (1.5s)",
+-                AutoCenterMode::On => "on",
++                AutoCenterMode::Off => "关",
++                AutoCenterMode::Auto => "自动（1.5 秒）",
++                AutoCenterMode::On => "开",
+             }
+             .to_owned(),
+             if crate::vehicle::auto_center_hook_active() { "now" } else { "next start" },
+-            "Vehicle follow camera: auto (1.5s mouse hold), off (never), or on (stock). F8 cycles live.",
++            "车辆跟随视角：自动（鼠标停止 1.5 秒后）、关闭或保持原版。F8 循环切换。",
+         ),
+         ControlRow::NativeActions => (
+-            "Native PC actions",
+-            if mnk::native_actions_enabled() { "on" } else { "off" }.to_owned(),
++            "原生 PC 操作",
++            if mnk::native_actions_enabled() { "开" } else { "关" }.to_owned(),
+             "now",
+-            "Surgical GTA VI native controls: wheel weapon switch, H headlights, G quick-throw, X shoulder, Ctrl dive, RMB car aim.",
++            "精细接入游戏原生操作：滚轮换武器、H 车灯、G 快速投掷、X 换肩、Ctrl 下潜、右键车内瞄准。",
+         ),
+         ControlRow::WheelWeaponSwitch => (
+-            "Wheel weapon switch",
+-            if mnk::wheel_weapon_switch_enabled() { "on" } else { "off" }.to_owned(),
++            "滚轮切换武器",
++            if mnk::wheel_weapon_switch_enabled() { "开" } else { "关" }.to_owned(),
+             "now",
+-            "Scroll wheel cycles weapons on foot and items inside Weapon Wheel (Map zoom and Menus unaffected).",
++            "步行时滚轮切换武器，武器轮盘中切换物品；地图缩放和菜单不受影响。",
+         ),
+         ControlRow::PromptStyle => (
+-            "Button prompts",
+-            mnk::prompt_mode().as_str().to_owned(),
++            "按键提示样式",
++            larp_game::settings::choice(mnk::prompt_mode().as_str()).to_owned(),
+             "next start",
+-            "On-screen icon style: auto (PC key caps with bindings.ini), keys, xbox, or playstation.",
++            "屏幕按键图标样式：自动、键鼠、Xbox 或 PlayStation。",
+         ),
+         ControlRow::Bind(i) => {
+             let m = mnk::CONTROLS[i];
+-            (m.label, mnk::format_binding(m.key), "rebind", m.about)
++            let label = match control_label(m.key) {
++                "" => m.label,
++                label => label,
++            };
++            let about = match control_about(m.key) {
++                "" => m.about,
++                about => about,
++            };
++            (
++                label,
++                mnk::format_binding(m.key),
++                "rebind",
++                about,
++            )
+         }
+         ControlRow::ResetDefaults => (
+-            "Reset controls to defaults",
+-            "press Enter".to_owned(),
++            "恢复默认控制",
++            "按 Enter".to_owned(),
+             "now",
+-            "Restore all default Mouse & Keyboard settings and bindings in bindings.ini.",
++            "恢复所有默认鼠标键盘设置和 bindings.ini 绑定。",
+         ),
+     }
+ }
+ 
++fn control_label(key: &str) -> &'static str {
++    match key {
++        "MoveUp" => "前进 / 油门",
++        "MoveDown" => "后退 / 刹车",
++        "MoveLeft" => "左移 / 左转",
++        "MoveRight" => "右移 / 右转",
++        "Sprint" => "自动冲刺（可选）",
++        "RT" => "射击 / 右扳机",
++        "LT" => "瞄准 / 左扳机",
++        "A" => "冲刺 / 确认（A）",
++        "B" => "装弹 / 取消（B）",
++        "X" => "跳跃 / 近战（X）",
++        "Y" => "上车 / 下车（Y）",
++        "LB" => "武器轮盘 / 装备（LB）",
++        "RB" => "掩体 / 车内射击（RB）",
++        "LS" => "下蹲 / 喇叭（LS）",
++        "RS" => "回头看（RS）",
++        "Focus" => "专注 / 特殊能力",
++        "Menu" => "暂停 / 菜单",
++        "View" => "视角 / 地图",
++        "DpadUp" => "方向键上 / 手机",
++        "DpadDown" => "方向键下",
++        "DpadLeft" => "方向键左 / 车辆菜单",
++        "DpadRight" => "方向键右 / 互动",
++        "Handbrake" => "驾驶手刹（A）",
++        "AircraftYawLeft" => "飞机左偏航（X）",
++        "AircraftYawRight" => "飞机右偏航（B）",
++        "Headlights" => "车辆车灯（原生）",
++        "QuickThrow" => "快速投掷 / 引爆",
++        "SwitchShoulder" => "瞄准时换肩",
++        "Dive" => "游泳下潜（原生）",
++        "VehicleAim" => "车内驾驶射击瞄准",
++        "RightStickMouse" => "鼠标模拟右摇杆",
++        "LookUp" => "右摇杆上（小游戏）",
++        "LookDown" => "右摇杆下（小游戏）",
++        "LookLeft" => "右摇杆左（小游戏）",
++        "LookRight" => "右摇杆右（小游戏）",
++        _ => "",
++    }
++}
++
++fn control_about(key: &str) -> &'static str {
++    match key {
++        "MoveUp" => "步行时前进；开启键盘驾驶后控制车辆油门。",
++        "MoveDown" => "步行时后退；开启键盘驾驶后控制车辆刹车和倒车。",
++        "MoveLeft" => "左摇杆向左。",
++        "MoveRight" => "左摇杆向右。",
++        "Sprint" => "移动时使用的可选冲刺键，行为由冲刺模式决定。",
++        "RT" => "右扳机：步行时射击，驾驶飞机时加速。",
++        "LT" => "左扳机：步行时瞄准，驾驶飞机时减速。",
++        "A" => "Xbox A 键：冲刺、快速游泳和菜单确认。",
++        "B" => "Xbox B 键：装弹和取消 / 返回。",
++        "X" => "Xbox X 键：跳跃、攀爬、船只跳跃、自动驾驶等。",
++        "Y" => "Xbox Y 键：上下车。",
++        "LB" => "Xbox 左肩键：武器轮盘和装备。",
++        "RB" => "Xbox 右肩键：掩体和车内射击。",
++        "LS" => "按下左摇杆：步行下蹲、车辆鸣笛、飞机起落架。",
++        "RS" => "按下右摇杆：回头看。",
++        "Focus" => "同时按下左右摇杆：专注 / 特殊能力。",
++        "Menu" => "暂停菜单。",
++        "View" => "切换视角距离；飞机中打开地图。",
++        "DpadUp" => "方向键上：手机。",
++        "DpadDown" => "方向键下：快速导航。",
++        "DpadLeft" => "方向键左：车辆菜单。",
++        "DpadRight" => "方向键右：场景互动和伙伴菜单。",
++        "Handbrake" => "开启键盘驾驶后的车辆手刹。",
++        "AircraftYawLeft" => "开启键盘驾驶后飞机向左偏航。",
++        "AircraftYawRight" => "开启键盘驾驶后飞机向右偏航。",
++        "Headlights" => "不切换视角直接开关车辆车灯，需要原生 PC 操作。",
++        "QuickThrow" => "瞄准时快速投掷或引爆爆炸物，需要原生 PC 操作。",
++        "SwitchShoulder" => "瞄准时切换相机肩位，需要原生 PC 操作。",
++        "Dive" => "游泳时下潜，需要原生 PC 操作。",
++        "VehicleAim" => "车内或船上驾驶射击时瞄准，需要原生 PC 操作。",
++        "RightStickMouse" => "按住后用鼠标模拟完整 360 度右摇杆。",
++        "LookUp" => "小游戏中的键盘右摇杆向上备用键。",
++        "LookDown" => "小游戏中的键盘右摇杆向下备用键。",
++        "LookLeft" => "小游戏中的键盘右摇杆向左备用键。",
++        "LookRight" => "小游戏中的键盘右摇杆向右备用键。",
++        _ => "",
++    }
++}
++
+ fn show_controls(s: &State) {
+     let list = control_rows();
+     let at = s.menu.cursor[CONTROLS_PAGE].min(list.len().saturating_sub(1));
+@@ -753,7 +907,7 @@ fn show_controls(s: &State) {
+     rows.push(row(
+         Band::Plain,
+         vec![
+-            span(1, "Live Mouse & Keyboard (set in-game Controls preset to Classic).", Tone::Dim),
++            span(1, "实时鼠标键盘控制（游戏控制预设请选择 Classic）。", Tone::Dim),
+             span(WHEN_AT + 6, format!("{}/{}", at + 1, list.len()), Tone::Dim),
+         ],
+     ));
+@@ -774,14 +928,34 @@ fn show_controls(s: &State) {
+         };
+         let mut spans = vec![span(LABEL_AT, label, label_tone)];
+         if selected && s.menu.rebind.is_some() {
+-            spans.push(span(VALUE_AT, "[ Press key... ]", Tone::Later));
+-            spans.push(span(WHEN_AT, "listening", Tone::Later));
++            spans.push(span(VALUE_AT, "[ 请按键... ]", Tone::Later));
++            spans.push(span(WHEN_AT, "等待输入", Tone::Later));
+         } else if let Some(e) = s.menu.edit.filter(|_| selected) {
+             spans.push(span(VALUE_AT, format!("< {} >", control_choice_text(item, e)), Tone::Value));
+-            spans.push(span(WHEN_AT, when, when_tone));
++            spans.push(span(
++                WHEN_AT,
++                if when == "now" {
++                    "立即"
++                } else if when == "next start" {
++                    "下次启动"
++                } else {
++                    "重新绑定"
++                },
++                when_tone,
++            ));
+         } else {
+             spans.push(span(VALUE_AT, value, Tone::Value));
+-            spans.push(span(WHEN_AT, when, when_tone));
++            spans.push(span(
++                WHEN_AT,
++                if when == "now" {
++                    "立即"
++                } else if when == "next start" {
++                    "下次启动"
++                } else {
++                    "重新绑定"
++                },
++                when_tone,
++            ));
+         }
+         rows.push(row(if selected { Band::Selected } else { Band::Plain }, spans));
+     }
+@@ -795,11 +969,14 @@ fn show_controls(s: &State) {
+     }
+ 
+     let effect_text = if s.menu.rebind.is_some() {
+-        "Press any keyboard key or Mouse1..Mouse5 to bind. Esc cancels; Delete clears.".to_owned()
++        "按任意键盘键或鼠标 1 至 5 键绑定。Esc 取消，Delete 清除。".to_owned()
+     } else if let Some(ControlRow::Bind(i)) = list.get(at).copied() {
+-        format!("Default: {}. Applies immediately and saves to bindings.ini.", mnk::CONTROLS[i].default_text)
++        format!(
++            "默认：{}。立即生效并保存到 bindings.ini。",
++            mnk::CONTROLS[i].default_text
++        )
+     } else {
+-        "Applies immediately and saves to bindings.ini. Hotkeys: F5 on-foot, F6 cursor, F8 auto-center, [/] sens.".to_owned()
++        "立即生效并保存到 bindings.ini。快捷键：F5 步行模式，F6 光标，F8 自动回正，[ / ] 调整灵敏度。".to_owned()
+     };
+     let mut effect = wrap(&effect_text, (COLUMNS - 2) as usize);
+     effect.resize(EFFECT_ROWS, String::new());
+@@ -811,31 +988,19 @@ fn show_controls(s: &State) {
+     }
+ 
+     let status = s.menu.note.clone().unwrap_or_else(|| match mnk::bindings_path() {
+-        Some(p) => format!("File: {}", p.display()),
+-        None => "Inactive: Mouse & Keyboard disabled (LARP_MNK=0, Enabled=0, or invalid bindings.ini).".to_owned(),
++        Some(p) => format!("文件：{}", p.display()),
++        None => "未启用：鼠标键盘已关闭（LARP_MNK=0、Enabled=0 或 bindings.ini 格式错误）。".to_owned(),
+     });
+     let max_status = (COLUMNS - 2) as usize;
+-    let status = if status.chars().count() > max_status {
+-        let tail: String = status
+-            .chars()
+-            .rev()
+-            .take(max_status - 3)
+-            .collect::<Vec<_>>()
+-            .into_iter()
+-            .rev()
+-            .collect();
+-        format!("...{tail}")
+-    } else {
+-        status
+-    };
++    let status = tail_for_columns(&status, max_status);
+     rows.push(row(Band::Plain, vec![span(1, status, Tone::Later)]));
+     rows.push(rule());
+     let hints = if s.menu.rebind.is_some() {
+-        "Press key or Mouse1-5   Esc cancel   Delete clear"
++        "按按键或鼠标 1-5    Esc 取消    Delete 清除"
+     } else if s.menu.edit.is_some() {
+-        "Left/Right choose   A/Enter set   B/Esc cancel"
++        "左/右选择    A/Enter 确认    B/Esc 取消"
+     } else {
+-        "Up/Down move  Left/Right tab  Enter edit/rebind  Esc close  F10 hide"
++        "上/下移动    左/右切页    Enter 编辑/重绑    Esc 关闭    F10 隐藏"
+     };
+     rows.push(row(Band::Plain, vec![span(1, hints, Tone::Dim)]));
+     overlay::show(Panel { columns: COLUMNS, rows });
+@@ -854,8 +1019,8 @@ fn show(s: &State) {
+     let mut rows = Vec::new();
+     rows.push(title_bar(page));
+     let about_page = match PAGES[page] {
+-        Page::Picture => "Read in the title's code.",
+-        Page::Untested => "Read by the title; their effect on this host is not known.",
++        Page::Picture => "这些设置的效果已从游戏代码中确认。",
++        Page::Untested => "游戏会读取这些设置，但它们在此主机上的效果尚未确认。",
+     };
+     rows.push(row(
+         Band::Plain,
+@@ -873,11 +1038,11 @@ fn show(s: &State) {
+         let opt = &s.opts[o];
+         let selected = top + slot == at;
+         let label_tone = if selected { Tone::Heading } else { Tone::Text };
+-        let mut spans = vec![span(LABEL_AT, opt.def.label, label_tone)];
++        let mut spans = vec![span(LABEL_AT, setting_label(opt.def), label_tone)];
+         match (&opt.env, s.menu.edit.filter(|_| selected)) {
+             (Some((text, _)), _) => {
+                 spans.push(span(VALUE_AT, text.clone(), Tone::Fixed));
+-                spans.push(span(WHEN_AT, "environment", Tone::Fixed));
++                spans.push(span(WHEN_AT, "环境变量", Tone::Fixed));
+             }
+             (None, Some(e)) => {
+                 spans.push(span(
+@@ -905,7 +1070,8 @@ fn show(s: &State) {
+     }
+     rows.push(rule());
+     let selected = list.get(at).map(|&o| &s.opts[o]);
+-    let mut about = selected.map_or_else(Vec::new, |o| wrap(o.def.about, (COLUMNS - 2) as usize));
++    let mut about =
++        selected.map_or_else(Vec::new, |o| wrap(setting_about(o.def), (COLUMNS - 2) as usize));
+     about.resize(ABOUT_ROWS, String::new());
+     for line in about.into_iter().take(ABOUT_ROWS) {
+         rows.push(row(Band::Plain, vec![span(1, line, Tone::Text)]));
+@@ -913,7 +1079,7 @@ fn show(s: &State) {
+     let (effect, effect_tone, state_line) = match selected {
+         Some(o) => match (&o.env, o.def.env) {
+             (Some((text, _)), Some(var)) => (
+-                format!("Fixed by {var}={text} in the environment; the file's value is not used."),
++                format!("已由环境变量 {var}={text} 固定；不会使用配置文件中的值。"),
+                 Tone::Fixed,
+                 String::new(),
+             ),
+@@ -925,11 +1091,11 @@ fn show(s: &State) {
+                     Tone::Later
+                 };
+                 let running = if o.wanted != o.running && !matches!(when, When::Now | When::Reset) {
+-                    format!("This run: {}.", o.text(o.running))
++                    format!("本次运行：{}。", o.text(o.running))
+                 } else {
+                     super::ours_status(o.def.target)
+                 };
+-                (file::when(when), tone, running)
++                (when_long(when), tone, running)
+             }
+         },
+         None => (String::new(), Tone::Dim, String::new()),
+@@ -947,16 +1113,16 @@ fn show(s: &State) {
+             Band::Plain,
+             vec![span(
+                 1,
+-                "No hooks for this build: the title's settings are not changed.",
++                "此游戏版本没有可用挂钩，不会修改游戏设置。",
+                 Tone::Fixed,
+             )],
+         );
+     }
+     rows.push(rule());
+     let hints = if s.menu.edit.is_some() {
+-        "Left/Right choose   A/Enter set   B/Esc cancel"
++        "左/右选择    A/Enter 确认    B/Esc 取消"
+     } else {
+-        "Up/Down move   Left/Right page   A/Enter change   B/Esc close   F10 hide"
++        "上/下移动    左/右切页    A/Enter 修改    B/Esc 关闭    F10 隐藏"
+     };
+     rows.push(row(Band::Plain, vec![span(1, hints, Tone::Dim)]));
+     overlay::show(Panel {
+@@ -969,6 +1135,15 @@ fn show(s: &State) {
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn chinese_help_wraps_by_panel_columns() {
++        let text = "实验性功能。关闭后跳过热浪画面扭曲，同时保留天空和大气效果。";
++        let lines = wrap(text, 20);
++        assert!(lines.len() > 1);
++        assert!(lines.iter().all(|line| overlay::text_columns(line) <= 20));
++        assert_eq!(overlay::text_columns("热浪"), 4);
++    }
++
+     /// The screen effects' help texts carry their warnings: each is shown whole in the
+     /// panel's rows for it, and each label fits before the value's column.
+     #[test]

@@ -121,6 +121,7 @@ jobs:
         run: |
           node scripts/localization-rules.test.mjs
           node scripts/overlay-translations.test.mjs
+          node scripts/core-localization.test.mjs src
 
       - name: Build launcher
         if: steps.resolve.outputs.skip != 'true'
@@ -129,6 +130,18 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm tauri build --no-bundle
+
+      - name: Build localized core
+        if: steps.resolve.outputs.skip != 'true'
+        shell: pwsh
+        working-directory: src
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stamp = Get-Date -Format 'yyyyMMddHHmmss'
+          $env:VODKA_BUILD_ID = "$($env:SOURCE_SHA.Substring(0, 12))-$stamp"
+          cargo build -p larp --release
 
       - name: Check localization completeness
         if: steps.resolve.outputs.skip != 'true'
@@ -160,9 +173,11 @@ jobs:
           RELEASE_TAG: ${{ steps.resolve.outputs.tag }}
         run: |
           $launcher = Join-Path $env:GITHUB_WORKSPACE 'src\launcher\src-tauri\target\release\larp-launcher.exe'
+          $core = Join-Path $env:GITHUB_WORKSPACE 'src\target\release\vodka.exe'
           ./scripts/package-release.ps1 `
             -Tag $env:RELEASE_TAG `
             -LauncherExe $launcher `
+            -CoreExe $core `
             -OutputRoot (Join-Path $env:GITHUB_WORKSPACE 'dist')
 
           $prefix = @"

@@ -51,6 +51,12 @@ if ($LASTEXITCODE -ne 0) {
   throw 'Could not apply the Unicode registry-reader patch'
 }
 
+$menuPatch = Join-Path $PSScriptRoot '..\patches\localize-ingame-menu.patch'
+& git -C $SourceRoot apply --whitespace=nowarn $menuPatch
+if ($LASTEXITCODE -ne 0) {
+  throw 'Could not apply the localized in-game menu patch'
+}
+
 $main = Read-Text $mainPath
 if (-not $main.Contains("from './zh-overlay'")) {
   Replace-Required $mainPath `
