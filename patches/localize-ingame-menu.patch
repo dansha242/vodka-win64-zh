@@ -1,10 +1,11 @@
 diff --git a/crates/larp-game/src/settings.rs b/crates/larp-game/src/settings.rs
 --- a/crates/larp-game/src/settings.rs
 +++ b/crates/larp-game/src/settings.rs
-@@ -9,5 +9,9 @@
+@@ -9,5 +9,10 @@
  //! at +0x4E0 and its video part at +0x628. Offsets here are of the
  //! block, as read in the title's code.
  
++#[path = "settings/zh.rs"]
 +mod zh;
 +
 +pub use zh::{about, choice, label};
