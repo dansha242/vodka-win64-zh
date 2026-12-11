@@ -1563,6 +1563,137 @@ index 0000000000000000000000000000000000000000..5539d981e87bd83df3bb7af78e9b219f
 +        _ => text,
 +    }
 +}
+diff --git a/crates/larp-gpu/src/cardmem.rs b/crates/larp-gpu/src/cardmem.rs
+index 3e599666689a93b5c22b784bc644c5c97fe663f8..dd0539710b3b851f4763dff5e374327871a62fc7 100644
+--- a/crates/larp-gpu/src/cardmem.rs
++++ b/crates/larp-gpu/src/cardmem.rs
+@@ -228,7 +228,7 @@ pub fn texture_drop_status() -> String {
+     if TEXTURE_DROP_PLACED.load(Relaxed) {
+         String::new()
+     } else {
+-        "not in effect: the title's band choice is not the layer's on this build".to_owned()
++        "未生效：此版本中游戏选择的纹理档位与渲染层不一致".to_owned()
+     }
+ }
+ 
+diff --git a/crates/larp-gpu/src/dlss.rs b/crates/larp-gpu/src/dlss.rs
+index 709e3ede4d13490ba7612d45efcd04ca88792f63..1833dd6ef1c1ae3393686ccf289e28288b8f7d24 100644
+--- a/crates/larp-gpu/src/dlss.rs
++++ b/crates/larp-gpu/src/dlss.rs
+@@ -210,22 +210,22 @@ pub fn live() -> bool {
+ /// when what is asked is taken; empty with nothing to say.
+ pub fn status() -> String {
+     if let Some(why) = NOT_USED.get() {
+-        return format!("Not there: {why}.");
++        return format!("不可用：{why}。");
+     }
+     let mut said = Vec::new();
+     let asked = ASKED_UPSCALER.load(Relaxed);
+     if matches!(asked, DLSS | FSR | XESS) && !ready(asked) {
+         let why = MISSING[asked as usize - 1].get().map_or("not readied", String::as_str);
+-        said.push(format!("{} not there: {why}.", name(asked)));
++        said.push(format!("{} 不可用：{why}。", name(asked)));
+     }
+     match TAKEN.load(Relaxed) {
+         taken if taken != NOT_TAKEN && taken != asked_for() => {
+-            said.push(if live() { "Waits for the title's frame reset." } else { "Taken at the next start." }.to_owned());
++            said.push(if live() { "等待游戏的帧重置。" } else { "将在下次启动时应用。" }.to_owned());
+         }
+         taken => match upscaler_of(if taken == NOT_TAKEN { asked_for() } else { taken }) {
+-            DLSS => said.push("DLSS answers.".to_owned()),
+-            FSR => said.push(crate::fsr::version().map_or("FSR answers.".to_owned(), |v| format!("FSR {v} answers."))),
+-            XESS => said.push(crate::xess::version().map_or("XeSS answers.".to_owned(), |v| format!("XeSS {v} answers."))),
++            DLSS => said.push("由 DLSS 处理。".to_owned()),
++            FSR => said.push(crate::fsr::version().map_or("由 FSR 处理。".to_owned(), |v| format!("由 FSR {v} 处理。"))),
++            XESS => said.push(crate::xess::version().map_or("由 XeSS 处理。".to_owned(), |v| format!("由 XeSS {v} 处理。"))),
+             _ => {}
+         },
+     }
+diff --git a/crates/larp-gpu/src/dlssfg.rs b/crates/larp-gpu/src/dlssfg.rs
+index ec9b5a75174fd5eff9de6113c08731fe2fc33c83..fb7431d89ddce5c1f0738aaf9ee55c96b85bd8e9 100644
+--- a/crates/larp-gpu/src/dlssfg.rs
++++ b/crates/larp-gpu/src/dlssfg.rs
+@@ -286,14 +286,14 @@ pub(crate) fn asked_xess_multiplier() -> u32 {
+ pub fn status() -> String {
+     if crate::xefg::presents() {
+         let cap_note = match crate::xefg::capped() {
+-            Some((req, cap)) => format!(" ({req}x requested; Intel caps XeSS FG at {cap}x on non-Intel GPUs — 3x/4x require Intel Arc)"),
++            Some((req, cap)) => format!("（请求 {req}x；Intel 在非 Intel GPU 上将 XeSS 帧生成限制为 {cap}x，3x/4x 需要 Intel Arc）"),
+             None => String::new(),
+         };
+         return match crate::xefg::status() {
+             Some((version, shown)) => {
+-                format!("Intel XeSS {version} {shown}x generates (chosen at startup){cap_note}; these entries count in a run without it.")
++                format!("Intel XeSS {version} 每帧生成 {shown} 张（启动时选择）{cap_note}；未启用时的运行不会计入这些统计。")
+             }
+-            None => format!("Intel XeSS frame generation is on (chosen at startup){cap_note}, waiting for the upscaler's frames; these entries count in a run without it."),
++            None => format!("Intel XeSS 帧生成已启用（启动时选择）{cap_note}，正在等待超分器的输出帧；未启用时的运行不会计入这些统计。"),
+         };
+     }
+     let asked = asked();
+@@ -302,24 +302,24 @@ pub fn status() -> String {
+     }
+     let (generator, most) = match offered() {
+         Ok(found) => found,
+-        Err(why) => return format!("Not there: {why}."),
++        Err(why) => return format!("不可用：{why}。"),
+     };
+     // The layer's upscaler, whose dispatch gives the inputs: as the title
+     // was last told, without fixing what it is told first.
+     if !crate::dlss::on() {
+-        return "Needs the layer's upscaler (DLSS or FSR) on.".to_owned();
++        return "需要先启用渲染层的超分器（DLSS 或 FSR）。".to_owned();
+     }
+     let count = asked.min(most);
+     let mut said = if (running(), generated_each()) != (Some(generator), count) {
+-        format!("{}: taken at the title's next present.", generator.name())
++        format!("{}：将在游戏的下一帧呈现时应用。", generator.name())
+     } else {
+         match generator {
+-            Generator::Dlss => format!("DLSS generates {count} to each frame ({}x); Streamline shows and paces them.", count + 1),
+-            Generator::Fsr => format!("FSR generates {count} to each frame ({}x), by {}.", count + 1, fsr_version()),
++            Generator::Dlss => format!("DLSS 每帧生成 {count} 张（{}x）；由 Streamline 显示并控制帧节奏。", count + 1),
++            Generator::Fsr => format!("FSR 每帧生成 {count} 张（{}x），版本 {}.", count + 1, fsr_version()),
+         }
+     };
+     if asked > most {
+-        said.push_str(&format!(" Its most is {}x.", most + 1));
++        said.push_str(&format!(" 最高为 {}x。", most + 1));
+     }
+     said
+ }
+diff --git a/crates/larp-gpu/src/hdr.rs b/crates/larp-gpu/src/hdr.rs
+index 2806530368e2f56651443ddef54fb31e164ebd4b..dc28811cadca4c359f99c0d55b393eb2033a9c72 100644
+--- a/crates/larp-gpu/src/hdr.rs
++++ b/crates/larp-gpu/src/hdr.rs
+@@ -53,9 +53,9 @@ pub fn hdr_active() -> bool {
+ /// Status string for the in-game F10 settings menu.
+ pub fn status() -> String {
+     if hdr_active() {
+-        format!("Active: HDR10 (paper white {:.0} nits).", paper_white())
++        format!("已启用：HDR10（纸白 {:.0} 尼特）。", paper_white())
+     } else if hdr_enabled() {
+-        "Requested, but Windows HDR is off on this display (running SDR).".into()
++        "已请求 HDR，但此显示器未开启 Windows HDR（当前为 SDR）。".into()
+     } else {
+         String::new()
+     }
+diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
+index b1bedefeb9ac9ab102bbaab6a6a5b470330deb49..c72bba35cb04b0b8aa22ebd5e80db27ed1a35c64 100644
+--- a/crates/larp-gpu/src/host.rs
++++ b/crates/larp-gpu/src/host.rs
+@@ -15486,9 +15486,9 @@ pub fn display_mode_status() -> String {
+         return String::new();
+     }
+     if WINDOWED.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
+-        "now: borderless fullscreen".to_owned()
++        "当前：无边框全屏".to_owned()
+     } else {
+-        "now: windowed".to_owned()
++        "当前：窗口模式".to_owned()
+     }
+ }
+ 
 diff --git a/crates/larp-gpu/src/overlay.rs b/crates/larp-gpu/src/overlay.rs
 index e929496e25dae22e6126a5136cf1b9c58e3fb0dd..188ca88e04a891f2a428bfaa64d6ce48d4441b24 100644
 --- a/crates/larp-gpu/src/overlay.rs
@@ -2589,6 +2720,93 @@ index 0000000000000000000000000000000000000000..183925041c780f5d0b226d4be98798df
 +        output_height.saturating_sub(height) / 2,
 +    )
 +}
+diff --git a/crates/larp-gpu/src/reflex.rs b/crates/larp-gpu/src/reflex.rs
+index 66642ac81c630b1ec1bf31915915919f81499d53..2b69124b967dcc153d6fe91713ba2dd7a2675ef4 100644
+--- a/crates/larp-gpu/src/reflex.rs
++++ b/crates/larp-gpu/src/reflex.rs
+@@ -153,17 +153,17 @@ pub fn status() -> String {
+     let wanted = WANTED.load(Relaxed);
+     if crate::xefg::on() && !reflex_with_xefg() {
+         return if wanted != Mode::Off as u8 {
+-            "Paused while XeSS frame generation uses Intel XeLL.".to_owned()
++            "XeSS 帧生成使用 Intel XeLL 时暂停。".to_owned()
+         } else {
+             String::new()
+         };
+     }
+     if GIVEN.load(Relaxed) != wanted {
+-        return "Given to the driver at the title's next frame.".to_owned();
++        return "将在游戏的下一帧交给驱动。".to_owned();
+     }
+     match API.get() {
+-        Some(Err(why)) if wanted != Mode::Off as u8 => format!("Not there: {why}."),
+-        _ if wanted != Mode::Off as u8 && !ACTIVE.load(Relaxed) => "The driver refused the mode.".to_owned(),
++        Some(Err(why)) if wanted != Mode::Off as u8 => format!("不可用：{why}。"),
++        _ if wanted != Mode::Off as u8 && !ACTIVE.load(Relaxed) => "驱动拒绝了该模式。".to_owned(),
+         _ => String::new(),
+     }
+ }
+diff --git a/crates/larp-gpu/src/rr.rs b/crates/larp-gpu/src/rr.rs
+index 77310ed8a22838f607c728eee36fb415eba44018..7a4ddd88851e52a40ad9d6117874d9520716fc07 100644
+--- a/crates/larp-gpu/src/rr.rs
++++ b/crates/larp-gpu/src/rr.rs
+@@ -74,20 +74,20 @@ pub(crate) fn ready() -> bool {
+ 
+ pub fn status() -> String {
+     if !crate::dlss::rr_available() {
+-        return "Unavailable (NGX SuperSamplingDenoising missing; check bin/dlss/nvngx_dlssd.dll).".to_owned();
++        return "不可用（缺少 NGX SuperSamplingDenoising；请检查 bin/dlss/nvngx_dlssd.dll）。".to_owned();
+     }
+     if GIVEN_UP.load(Relaxed) {
+-        return "Fell back to DLSS SR after driver refusals.".to_owned();
++        return "驱动多次拒绝后已回退到 DLSS 超分辨率。".to_owned();
+     }
+     if !asked() {
+-        return "Off (DLSS Super Resolution active).".to_owned();
++        return "已关闭（当前使用 DLSS 超分辨率）。".to_owned();
+     }
+     let used = USED.load(Relaxed);
+     let fell = FELL_BACK.load(Relaxed);
+     if used > 0 {
+-        format!("Active ({used} upscalings, {fell} SR fallbacks).")
++        format!("已启用（{used} 次超分，{fell} 次回退到超分辨率）。")
+     } else {
+-        "On (waiting for G-buffer pass).".to_owned()
++        "已开启（等待 G-buffer 通道）。".to_owned()
+     }
+ }
+ 
+diff --git a/crates/larp-gpu/src/sharpen.rs b/crates/larp-gpu/src/sharpen.rs
+index 4656f5b68028e258730d3a1a92ca97978209abf0..b4bad17a5054ed9d38d01a4fbd9de0ec5a97b7e8 100644
+--- a/crates/larp-gpu/src/sharpen.rs
++++ b/crates/larp-gpu/src/sharpen.rs
+@@ -564,19 +564,19 @@ pub(crate) fn record_from(
+ /// For the settings menu: which sharpener runs, or why none.
+ pub fn status() -> String {
+     if strength() <= 0.0 {
+-        return format!("Off (DLSS filter: {}).", mode().label());
++        return format!("已关闭（DLSS 滤镜：{}）。", mode().label());
+     }
+     if let Some(why) = GIVEN_UP.get() {
+-        return format!("{} failed: {why}.", mode().label());
++        return format!("{} 失败：{why}。", mode().label());
+     }
+     match crate::dlss::upscaler() {
+         crate::dlss::DLSS if LAST_DLSS.load(Relaxed) != 0 => {
+-            let space = if HDR.load(Relaxed) { "linear HDR" } else { "SDR" };
+-            format!("{} on DLSS's picture ({space}).", mode().label())
++            let space = if HDR.load(Relaxed) { "线性 HDR" } else { "SDR" };
++            format!("{} 已应用于 DLSS 画面（{space}）。", mode().label())
+         }
+-        crate::dlss::DLSS => format!("{} on DLSS's picture.", mode().label()),
+-        crate::dlss::FSR => "FSR's own sharpening (RCAS).".to_owned(),
+-        _ => "The title's own upscaler is not sharpened.".to_owned(),
++        crate::dlss::DLSS => format!("{} 已应用于 DLSS 画面。", mode().label()),
++        crate::dlss::FSR => "使用 FSR 自带的锐化（RCAS）。".to_owned(),
++        _ => "游戏自带超分器不进行锐化。".to_owned(),
+     }
+ }
+ 
 diff --git a/crates/larp-hle/src/modules/gameinput.rs b/crates/larp-hle/src/modules/gameinput.rs
 index 04827d131e8e0b358337da1af05af834628c3977..ea318a15ecaea4dc87043cd0e654d3cddde56b3c 100644
 --- a/crates/larp-hle/src/modules/gameinput.rs
@@ -2669,6 +2887,66 @@ index 04827d131e8e0b358337da1af05af834628c3977..ea318a15ecaea4dc87043cd0e654d3cd
 +        assert_eq!(menu_key_action(0x21), Some(crate::settings::PREV_PAGE));
 +        assert_eq!(menu_key_action(0x22), Some(crate::settings::NEXT_PAGE));
 +    }
+ }
+diff --git a/crates/larp-hle/src/modules/gameinput/mnk.rs b/crates/larp-hle/src/modules/gameinput/mnk.rs
+index cd470d35cd4efc2393aa7049d8cca2c58fd2a638..c92a09b23a532b814d9824fc85e56147e0d66976 100644
+--- a/crates/larp-hle/src/modules/gameinput/mnk.rs
++++ b/crates/larp-hle/src/modules/gameinput/mnk.rs
+@@ -1118,17 +1118,21 @@ pub(crate) fn set_wheel_weapon_switch_enabled(on: bool) -> Result<PathBuf, Strin
+ 
+ pub(crate) fn format_binding(control_key: &str) -> String {
+     let Some(b) = load_bindings() else {
+-        return "(off)".to_owned();
++        return "（未启用）".to_owned();
+     };
+     let fmt_list = |vks: &[u8]| -> String {
+         if vks.is_empty() {
+-            "(unbound)".to_owned()
++            "（未绑定）".to_owned()
+         } else {
+             vks.iter().copied().map(vk_name).collect::<Vec<_>>().join(", ")
+         }
+     };
+     let fmt_one = |vk: u8| -> String {
+-        if vk == 0 { "(unbound)".to_owned() } else { vk_name(vk) }
++        if vk == 0 {
++            "（未绑定）".to_owned()
++        } else {
++            vk_name(vk)
++        }
+     };
+     if control_key.eq_ignore_ascii_case("Sprint") {
+         return fmt_list(&b.sprint);
+@@ -1170,7 +1174,7 @@ pub(crate) fn format_binding(control_key: &str) -> String {
+     if let Some(idx) = AXES.iter().position(|n| n.eq_ignore_ascii_case(control_key)) {
+         return fmt_list(&b.axes[idx]);
+     }
+-    "(unknown)".to_owned()
++    "（未知）".to_owned()
+ }
+ 
+ pub(crate) fn set_binding(control_key: &str, vk: Option<u8>) -> Result<PathBuf, String> {
+diff --git a/crates/larp-hle/src/population.rs b/crates/larp-hle/src/population.rs
+index 73244fefee6637b6ddf7724c0681aa8ba0566ae9..1a5568dc10accd3c1c55e8d279dc0f41e8e40a0f 100644
+--- a/crates/larp-hle/src/population.rs
++++ b/crates/larp-hle/src/population.rs
+@@ -138,7 +138,7 @@ impl PopulationState {
+         if self.is_crowd_hooked() {
+             String::new()
+         } else {
+-            "Crowd density hooks are unavailable for this build.".to_owned()
++            "此版本不支持人群密度钩子。".to_owned()
+         }
+     }
+ 
+@@ -146,7 +146,7 @@ impl PopulationState {
+         if self.is_traffic_hooked() {
+             String::new()
+         } else {
+-            "Traffic density hooks are unavailable for this build.".to_owned()
++            "此版本不支持交通密度钩子。".to_owned()
+         }
+     }
  }
 diff --git a/crates/larp-hle/src/settings.rs b/crates/larp-hle/src/settings.rs
 index 170a4a89eac772db7eccfa149094bd18c3cb87c6..fd1d5e65ef76cb348279417ecf3a1761eef4e90f 100644
@@ -4053,7 +4331,7 @@ index 0000000000000000000000000000000000000000..498dd8df5abf647a84ac48b64886208a
 +    }
 +}
 diff --git a/crates/larp-hle/src/settings/menu.rs b/crates/larp-hle/src/settings/menu.rs
-index 8c436406da005c51a68390c2f6e27347c82b6323..7647605fe4593d6104d8f1dfe764f69b775d0868 100644
+index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb943784189f6c9 100644
 --- a/crates/larp-hle/src/settings/menu.rs
 +++ b/crates/larp-hle/src/settings/menu.rs
 @@ -7,13 +7,13 @@
@@ -4688,7 +4966,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..7647605fe4593d6104d8f1dfe764f69b
          Band::Plain,
          vec![
 -            span(1, "Live Mouse & Keyboard (set in-game Controls preset to Classic).", Tone::Dim),
-+            span(1, "实时鼠标键盘控制（游戏控制预设请选择 Classic）。", Tone::Dim),
++            span(1, "实时鼠标键盘控制（游戏控制预设请选择「经典」）。", Tone::Dim),
              span(WHEN_AT + 6, format!("{}/{}", at + 1, list.len()), Tone::Dim),
          ],
      ));
