@@ -1,0 +1,73 @@
+diff --git a/launcher/src-tauri/Cargo.toml b/launcher/src-tauri/Cargo.toml
+index 730dd0b..185d3f7 100644
+--- a/launcher/src-tauri/Cargo.toml
++++ b/launcher/src-tauri/Cargo.toml
+@@ -20,4 +20,4 @@ tempfile = "3"
+ zip = { version = "4", default-features = false, features = ["deflate"] }
+ 
+ [target.'cfg(windows)'.dependencies]
+-windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_SystemInformation", "Wdk_System_SystemServices"] }
++windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_Registry", "Win32_System_SystemInformation", "Wdk_System_SystemServices"] }
+diff --git a/launcher/src-tauri/src/pcsetup.rs b/launcher/src-tauri/src/pcsetup.rs
+index 866ff5f..248f40b 100644
+--- a/launcher/src-tauri/src/pcsetup.rs
++++ b/launcher/src-tauri/src/pcsetup.rs
+@@ -82,12 +82,57 @@ fn run(program: &str, args: &[&str]) -> Option<String> {
+     Some(String::from_utf8_lossy(&out.stdout).into_owned())
+ }
+ 
+-/// The data of value `name` under `key` as `reg query` prints it.
++#[cfg(windows)]
++fn reg_value(key: &str, name: &str) -> Option<String> {
++    use windows::core::HSTRING;
++    use windows::Win32::Foundation::ERROR_SUCCESS;
++    use windows::Win32::System::Registry::{
++        HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW,
++    };
++
++    let (hive, subkey): (HKEY, &str) = if let Some(subkey) = key.strip_prefix(r"HKLM\") {
++        (HKEY_LOCAL_MACHINE, subkey)
++    } else if let Some(subkey) = key.strip_prefix(r"HKCU\") {
++        (HKEY_CURRENT_USER, subkey)
++    } else {
++        return None;
++    };
++    let subkey = HSTRING::from(subkey);
++    let name = HSTRING::from(name);
++    let mut size = 0u32;
++    let status = unsafe {
++        RegGetValueW(hive, &subkey, &name, RRF_RT_REG_SZ, None, None, Some(&mut size))
++    };
++    if status != ERROR_SUCCESS {
++        return None;
++    }
++
++    let mut data = vec![0u16; (size as usize + 1) / 2];
++    let status = unsafe {
++        RegGetValueW(
++            hive,
++            &subkey,
++            &name,
++            RRF_RT_REG_SZ,
++            None,
++            Some(data.as_mut_ptr().cast()),
++            Some(&mut size),
++        )
++    };
++    if status != ERROR_SUCCESS {
++        return None;
++    }
++    let len = data.iter().position(|&value| value == 0).unwrap_or(data.len());
++    Some(String::from_utf16_lossy(&data[..len]))
++}
++
++#[cfg(not(windows))]
+ fn reg_value(key: &str, name: &str) -> Option<String> {
+     let text = run("reg.exe", &["query", key, "/v", name])?;
+     parse_reg_value(&text, name)
+ }
+ 
++#[cfg(any(not(windows), test))]
+ fn parse_reg_value(text: &str, name: &str) -> Option<String> {
+     text.lines().find_map(|line| {
+         let line = line.trim();

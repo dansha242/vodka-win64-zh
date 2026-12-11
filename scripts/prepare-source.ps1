@@ -45,6 +45,12 @@ foreach ($required in @($mainPath, $updaterPath, $workspacePath, $overlayPath)) 
 
 Copy-Item -LiteralPath $overlayPath -Destination $overlayDest -Force
 
+$registryPatch = Join-Path $PSScriptRoot '..\patches\fix-registry-unicode.patch'
+& git -C $SourceRoot apply --whitespace=nowarn $registryPatch
+if ($LASTEXITCODE -ne 0) {
+  throw 'Could not apply the Unicode registry-reader patch'
+}
+
 $main = Read-Text $mainPath
 if (-not $main.Contains("from './zh-overlay'")) {
   Replace-Required $mainPath `
