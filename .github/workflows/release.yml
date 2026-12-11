@@ -146,7 +146,8 @@ jobs:
           )
           New-Item -ItemType Directory -Force -Path (Join-Path $env:GITHUB_WORKSPACE 'dist\ui-check') | Out-Null
           $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
-          $process = Start-Process -FilePath $launcher -WorkingDirectory $launcherDir -WindowStyle Hidden -PassThru
+          # WebView2 only exposes CDP when its window is created on the runner desktop.
+          $process = Start-Process -FilePath $launcher -WorkingDirectory $launcherDir -WindowStyle Normal -PassThru
           try {
             node scripts/check-ui-localization.mjs --port 9333 --output-dir dist/ui-check
             if ($LASTEXITCODE -ne 0) {
