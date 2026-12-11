@@ -1,7 +1,8 @@
 diff --git a/crates/larp-game/src/settings.rs b/crates/larp-game/src/settings.rs
+index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbdee0ca428 100644
 --- a/crates/larp-game/src/settings.rs
 +++ b/crates/larp-game/src/settings.rs
-@@ -9,5 +9,10 @@
+@@ -9,6 +9,11 @@
  //! at +0x4E0 and its video part at +0x628. Offsets here are of the
  //! block, as read in the title's code.
  
@@ -12,8 +13,1195 @@ diff --git a/crates/larp-game/src/settings.rs b/crates/larp-game/src/settings.rs
 +
  /// The size of a settings block.
  pub const BLOCK_SIZE: usize = 0x6F8;
+ 
+@@ -290,7 +295,12 @@ const fn c(text: &'static str, value: f64) -> Choice {
+ const SWITCH: &[Choice] = &[c("off", 0.0), c("on", 1.0)];
+ /// The title's quality levels (its enum table 0x146D70D18 also has
+ /// Custom 4 and Special 5, which are not offered).
+-const QUALITY: &[Choice] = &[c("low", 0.0), c("medium", 1.0), c("high", 2.0), c("ultra", 3.0)];
++const QUALITY: &[Choice] = &[
++    c("low", 0.0),
++    c("medium", 1.0),
++    c("high", 2.0),
++    c("ultra", 3.0),
++];
+ const DRAW_SCALE: &[Choice] = &[
+     c("20%", 0.20),
+     c("30%", 0.30),
+@@ -331,7 +341,16 @@ const fn untested(
+     choices: &'static [Choice],
+     when: When,
+ ) -> Setting {
+-    Setting { key, page: Page::Untested, label, about, target: field(at, kind), choices, when, env: None }
++    Setting {
++        key,
++        page: Page::Untested,
++        label,
++        about,
++        target: field(at, kind),
++        choices,
++        when,
++        env: None,
++    }
+ }
+ 
+ /// Every option: those of the file and the menu in their order there, and
+@@ -356,7 +375,10 @@ pub const SETTINGS: &[Setting] = &[
+         // that list: `apps/larp` starts `larp-ultrawide`'s any-resolution
+         // patches for them, which put the size in the list and give the
+         // camera, the UI and the render pools its aspect.
+-        target: Target::OutputSize { width_at: 0x654, height_at: 0x658 },
++        target: Target::OutputSize {
++            width_at: 0x654,
++            height_at: 0x658,
++        },
+         choices: &[
+             c("3840x2400", size(3840, 2400)),
+             c("3840x2160", size(3840, 2160)),
+@@ -369,7 +391,9 @@ pub const SETTINGS: &[Setting] = &[
+             c("1280x800", size(1280, 800)),
+             c("1280x720", size(1280, 720)),
+         ],
+-        when: When::Start("the title makes its window and back buffers at this size once, at start"),
++        when: When::Start(
++            "the title makes its window and back buffers at this size once, at start",
++        ),
+         env: Some("LARP_RESOLUTION"),
+     },
+     Setting {
+@@ -510,7 +534,11 @@ pub const SETTINGS: &[Setting] = &[
+         label: "Texture detail",
+         about: "Streamed textures one or two levels coarser than the title asks for, at every distance: each level down takes about three quarters off the nearest textures' memory on the card. For a card whose memory fills (the VRAM row of the panel, F9).",
+         target: Target::TextureDetail,
+-        choices: &[c("full", 0.0), c("1 level down", 1.0), c("2 levels down", 2.0)],
++        choices: &[
++            c("full", 0.0),
++            c("1 level down", 1.0),
++            c("2 levels down", 2.0),
++        ],
+         when: When::Now,
+         env: Some("LARP_TEXTURE_DETAIL"),
+     },
+@@ -657,7 +685,14 @@ pub const SETTINGS: &[Setting] = &[
+         // advancedGraphics.motionBlurLimit: read every frame by
+         // frame_settings_apply_motion_blur.
+         target: field(0x570, Kind::F32),
+-        choices: &[c("4", 4.0), c("8", 8.0), c("12", 12.0), c("16", 16.0), c("24", 24.0), c("32", 32.0)],
++        choices: &[
++            c("4", 4.0),
++            c("8", 8.0),
++            c("12", 12.0),
++            c("16", 16.0),
++            c("24", 24.0),
++            c("32", 32.0),
++        ],
+         when: When::Now,
+         env: None,
+     },
+@@ -667,7 +702,14 @@ pub const SETTINGS: &[Setting] = &[
+         label: "Motion blur scale",
+         about: "Strength of the motion blur, a factor on its length (the title's default is 1).",
+         target: field(0x574, Kind::F32),
+-        choices: &[c("0.25", 0.25), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("1.5", 1.5), c("2", 2.0)],
++        choices: &[
++            c("0.25", 0.25),
++            c("0.5", 0.5),
++            c("0.75", 0.75),
++            c("1", 1.0),
++            c("1.5", 1.5),
++            c("2", 2.0),
++        ],
+         when: When::Now,
+         env: None,
+     },
+@@ -681,11 +723,37 @@ pub const SETTINGS: &[Setting] = &[
+         // settings manager's, at every apply that changes it.
+         target: field(0x490, Kind::U32),
+         choices: &[
+-            c("0", 0.0), c("1", 1.0), c("2", 2.0), c("3", 3.0), c("4", 4.0), c("5", 5.0), c("6", 6.0), c("7", 7.0),
+-            c("8", 8.0), c("9", 9.0), c("10", 10.0), c("11", 11.0), c("12", 12.0), c("13", 13.0), c("14", 14.0),
+-            c("15", 15.0), c("16", 16.0), c("17", 17.0), c("18", 18.0), c("19", 19.0), c("20", 20.0), c("21", 21.0),
+-            c("22", 22.0), c("23", 23.0), c("24", 24.0), c("25", 25.0), c("26", 26.0), c("27", 27.0), c("28", 28.0),
+-            c("29", 29.0), c("30", 30.0),
++            c("0", 0.0),
++            c("1", 1.0),
++            c("2", 2.0),
++            c("3", 3.0),
++            c("4", 4.0),
++            c("5", 5.0),
++            c("6", 6.0),
++            c("7", 7.0),
++            c("8", 8.0),
++            c("9", 9.0),
++            c("10", 10.0),
++            c("11", 11.0),
++            c("12", 12.0),
++            c("13", 13.0),
++            c("14", 14.0),
++            c("15", 15.0),
++            c("16", 16.0),
++            c("17", 17.0),
++            c("18", 18.0),
++            c("19", 19.0),
++            c("20", 20.0),
++            c("21", 21.0),
++            c("22", 22.0),
++            c("23", 23.0),
++            c("24", 24.0),
++            c("25", 25.0),
++            c("26", 26.0),
++            c("27", 27.0),
++            c("28", 28.0),
++            c("29", 29.0),
++            c("30", 30.0),
+         ],
+         when: When::Now,
+         env: None,
+@@ -701,87 +769,914 @@ pub const SETTINGS: &[Setting] = &[
+         when: When::Reset,
+         env: None,
+     },
+-    untested("desired_fps", "Desired frame rate", "A frame rate the title keeps beside the cap; no reader of it was found.", 0x49c, Kind::U32, &[c("30", 30.0), c("40", 40.0), c("60", 60.0)], When::Now),
+-    untested("directional_shadow_quality", "Sun shadow quality", "Quality of the sun's shadows.", 0x4a0, Kind::I32, QUALITY, When::Reset),
+-    untested("global_illumination_quality", "Global illumination quality", "Quality of the global illumination.", 0x4a8, Kind::I32, QUALITY, When::Reset),
+-    untested("graphics_quality_preset", "Graphics quality preset", "The title's graphics preset number; no reader of it was found.", 0x4ac, Kind::F32, &[c("0", 0.0), c("1", 1.0), c("2", 2.0), c("3", 3.0)], When::Now),
+-    untested("lighting_quality", "Lighting quality", "Quality of the lighting.", 0x4b4, Kind::I32, QUALITY, When::Now),
+-    untested("local_shadow_quality", "Local shadow quality", "Quality of the shadows of local lights.", 0x4b8, Kind::I32, QUALITY, When::Reset),
+-    untested("mirror_quality", "Mirror quality", "Quality of mirror reflections.", 0x4bc, Kind::I32, QUALITY, When::Reset),
+-    untested("particle_quality", "Particle quality", "Quality of particles.", 0x4c0, Kind::I32, QUALITY, When::Now),
+-    untested("reflection_quality", "Reflection quality", "Quality of reflections.", 0x4c4, Kind::I32, QUALITY, When::Reset),
+-    untested("subsurface_scatter_quality", "Subsurface scattering", "Quality of subsurface scattering (skin and the like).", 0x4c8, Kind::I32, QUALITY, When::Reset),
+-    untested("tessellation", "Tessellation", "Tessellation level.", 0x4d0, Kind::I32, QUALITY, When::Now),
+-    untested("texture_quality", "Texture quality", "Texture quality; no reader of it was found.", 0x4d4, Kind::I32, QUALITY, When::Now),
+-    untested("volumetrics_quality", "Volumetrics quality", "Quality of volumetric effects (fog, light shafts).", 0x4d8, Kind::I32, QUALITY, When::Now),
+-    untested("water_quality", "Water quality", "Quality of water.", 0x4dc, Kind::I32, QUALITY, When::Now),
+-    untested("async_compute_enabled", "Asynchronous compute", "Lets the title run work on its asynchronous compute queue.", 0x4f0, Kind::Bool, SWITCH, When::Now),
+-    untested("alpha_transmission", "Light through thin surfaces", "Quality of light through thin surfaces (leaves, cloth).", 0x4f4, Kind::I32, QUALITY, When::Now),
+-    untested("bvh_quality", "Ray-tracing structure quality", "Quality of the ray-tracing structures.", 0x4f8, Kind::I32, QUALITY, When::Now),
+-    untested("damage_models_enabled", "Damage models", "Damage models of vehicles and objects.", 0x4fc, Kind::Bool, SWITCH, When::Now),
+-    untested("decal_quality", "Decal quality", "Quality of decals.", 0x500, Kind::I32, QUALITY, When::Now),
+-    untested("decoration_resolution_shift", "Decoration texture shift", "Resolution of decoration textures, as a power-of-two shift down.", 0x504, Kind::I32, &[c("0", 0.0), c("1", 1.0), c("2", 2.0), c("3", 3.0)], When::Reset),
+-    untested("deepsurface_quality", "Deep surface quality", "Quality of deep surfaces (snow, mud, sand that deforms).", 0x508, Kind::I32, QUALITY, When::Reset),
+-    untested("directional_screen_space_shadow_quality", "Sun screen-space shadows", "Quality of the sun's screen-space shadows.", 0x50c, Kind::F32, &[c("0", 0.0), c("1", 1.0), c("2", 2.0), c("3", 3.0)], When::Now),
+-    untested("fur_display_quality", "Fur display quality", "Quality of fur.", 0x514, Kind::I32, QUALITY, When::Now),
+-    untested("grass_lod", "Grass detail distance", "Distance scale of grass detail.", 0x518, Kind::F32, &[c("0.25", 0.25), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("1.5", 1.5), c("2", 2.0), c("4", 4.0)], When::Now),
+-    untested("hair_gpu_memory_budget", "Hair memory budget", "Memory budget of hair on the card.", 0x51c, Kind::I32, QUALITY, When::Now),
+-    untested("hair_simulation_quality", "Hair simulation quality", "Quality of the hair simulation.", 0x520, Kind::I32, QUALITY, When::Now),
+-    untested("lod_scale", "Object detail distance", "Distance scale of object detail.", 0x524, Kind::F32, &[c("0.25", 0.25), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("1.5", 1.5), c("2", 2.0), c("4", 4.0)], When::Now),
+-    untested("tex_lod_scale_global", "Texture distance, all", "Texture detail distance scale, all textures.", 0x528, Kind::F32, &[c("0.25", 0.25), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("1.5", 1.5), c("2", 2.0), c("4", 4.0)], When::Now),
+-    untested("tex_lod_scale_mat_high", "Texture distance, high mat.", "Texture detail distance scale, high-detail materials.", 0x52c, Kind::F32, &[c("0.0625", 0.0625), c("0.125", 0.125), c("0.1875", 0.1875), c("0.25", 0.25), c("0.375", 0.375), c("0.5", 0.5), c("1", 1.0)], When::Now),
+-    untested("tex_lod_scale_mat_med", "Texture distance, medium mat.", "Texture detail distance scale, medium-detail materials.", 0x530, Kind::F32, &[c("0.125", 0.125), c("0.25", 0.25), c("0.375", 0.375), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("2", 2.0)], When::Now),
+-    untested("tex_lod_scale_mat_low", "Texture distance, low mat.", "Texture detail distance scale, low-detail materials.", 0x534, Kind::F32, &[c("0.25", 0.25), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("1.5", 1.5), c("2", 2.0), c("4", 4.0)], When::Now),
+-    untested("tex_lod_scale_buildings", "Texture distance, buildings", "Texture detail distance scale, buildings.", 0x538, Kind::F32, &[c("0.25", 0.25), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("1.5", 1.5), c("2", 2.0), c("4", 4.0)], When::Now),
+-    untested("tex_lod_scale_objects", "Texture distance, objects", "Texture detail distance scale, objects.", 0x53c, Kind::F32, &[c("0.25", 0.25), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("1.5", 1.5), c("2", 2.0), c("4", 4.0)], When::Now),
+-    untested("tex_lod_scale_hd", "Texture distance, HD models", "Texture detail distance scale, high-detail models.", 0x540, Kind::F32, &[c("0.25", 0.25), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("1.5", 1.5), c("2", 2.0), c("4", 4.0)], When::Now),
+-    untested("tex_lod_scale_orphan_hd", "Texture distance, lone HD", "Texture detail distance scale, high-detail models without a parent.", 0x544, Kind::F32, &[c("0.25", 0.25), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("1.5", 1.5), c("2", 2.0), c("4", 4.0)], When::Now),
+-    untested("tex_lod_scale_lod", "Texture distance, distant", "Texture detail distance scale, distant models.", 0x548, Kind::F32, &[c("0.5", 0.5), c("1", 1.0), c("1.5", 1.5), c("2", 2.0), c("3", 3.0), c("4", 4.0), c("8", 8.0)], When::Now),
+-    untested("tex_lod_scale_slod1", "Texture distance, far 1", "Texture detail distance scale, far models, level 1.", 0x54c, Kind::F32, &[c("1", 1.0), c("2", 2.0), c("3", 3.0), c("4", 4.0), c("6", 6.0), c("8", 8.0), c("16", 16.0)], When::Now),
+-    untested("tex_lod_scale_slod2", "Texture distance, far 2", "Texture detail distance scale, far models, level 2.", 0x550, Kind::F32, &[c("2", 2.0), c("4", 4.0), c("6", 6.0), c("8", 8.0), c("12", 12.0), c("16", 16.0), c("32", 32.0)], When::Now),
+-    untested("tex_lod_scale_slod3", "Texture distance, far 3", "Texture detail distance scale, far models, level 3.", 0x554, Kind::F32, &[c("4", 4.0), c("8", 8.0), c("12", 12.0), c("16", 16.0), c("24", 24.0), c("32", 32.0), c("64", 64.0)], When::Now),
+-    untested("tex_lod_scale_slod4", "Texture distance, far 4", "Texture detail distance scale, far models, level 4.", 0x558, Kind::F32, &[c("8", 8.0), c("16", 16.0), c("24", 24.0), c("32", 32.0), c("48", 48.0), c("64", 64.0), c("128", 128.0)], When::Now),
+-    untested("small_cull_threshold", "Small object cull size", "Size under which small objects are not drawn.", 0x55c, Kind::F32, &[c("0", 0.0), c("0.5", 0.5), c("1", 1.0), c("2", 2.0), c("4", 4.0)], When::Now),
+-    untested("max_tex_upgrades_per_frame", "Texture upgrades a frame", "Texture detail upgrades the streamer makes a frame at most.", 0x560, Kind::I32, &[c("1", 1.0), c("2", 2.0), c("5", 5.0), c("10", 10.0), c("20", 20.0), c("40", 40.0)], When::Now),
+-    untested("texture_streaming_quality", "Texture streaming quality", "Quality of texture streaming.", 0x564, Kind::I32, QUALITY, When::Now),
+-    untested("lens_flares_screen_res_div_exponent", "Lens flare resolution shift", "Resolution of lens flares, as a power-of-two division of the screen.", 0x568, Kind::I32, &[c("0", 0.0), c("1", 1.0), c("2", 2.0), c("3", 3.0), c("4", 4.0)], When::Now),
+-    untested("ped_max_texture_quality", "People texture limit", "Highest texture quality of people.", 0x57c, Kind::I32, QUALITY, When::Now),
+-    untested("ped_prop_max_texture_quality", "People props texture limit", "Highest texture quality of people's props.", 0x580, Kind::I32, QUALITY, When::Now),
+-    untested("pom_quality", "Parallax occlusion quality", "Quality of parallax occlusion mapping.", 0x584, Kind::I32, QUALITY, When::Now),
+-    untested("rt_directional_shadows", "Ray-traced sun shadows", "Ray-traced shadows of the sun.", 0x588, Kind::I32, QUALITY, When::Now),
+-    untested("rt_local_shadows", "Ray-traced local shadows", "Ray-traced shadows of local lights.", 0x58c, Kind::I32, QUALITY, When::Now),
+-    untested("rt_lod_light_shadows", "Ray-traced distant lights", "Ray-traced shadows of distant lights.", 0x590, Kind::Bool, SWITCH, When::Now),
+-    untested("rt_dynamic_shadows", "Ray-traced moving shadows", "Ray-traced shadows of moving objects.", 0x591, Kind::Bool, SWITCH, When::Now),
+-    untested("shadow_alpha_shadow_quality", "See-through shadow quality", "Quality of shadows of see-through surfaces.", 0x59c, Kind::I32, QUALITY, When::Now),
+-    untested("shadow_alpha_tinted_shadows", "Tinted see-through shadows", "Tinted shadows of see-through surfaces.", 0x5a0, Kind::Bool, SWITCH, When::Now),
+-    untested("shadow_grass_shadows", "Grass shadows", "Quality of grass shadows.", 0x5a4, Kind::I32, QUALITY, When::Now),
+-    untested("shadow_long_shadows", "Long shadows", "Long shadows.", 0x5a8, Kind::Bool, SWITCH, When::Now),
+-    untested("shadow_particle_shadows", "Particle shadows", "Shadows of particles.", 0x5a9, Kind::Bool, SWITCH, When::Now),
+-    untested("shadow_soft_shadows", "Soft shadows", "Soft shadows.", 0x5ac, Kind::I32, QUALITY, When::Reset),
+-    untested("sharpen_intensity", "Sharpening strength (adv.)", "A second sharpening strength, of the advanced part; no reader of it was found.", 0x5b4, Kind::F32, &[c("0", 0.0), c("0.25", 0.25), c("0.5", 0.5), c("0.75", 0.75), c("1", 1.0), c("1.25", 1.25), c("1.5", 1.5), c("2", 2.0)], When::Now),
+-    untested("ssro_sample_count", "Screen-space samples", "Samples of the screen-space reflection and occlusion.", 0x5b8, Kind::I32, &[c("1", 1.0), c("2", 2.0), c("4", 4.0), c("8", 8.0)], When::Now),
+-    untested("transfer_queues_enabled", "Transfer queues", "Lets the title use its transfer queues.", 0x5c4, Kind::Bool, SWITCH, When::Now),
+-    untested("tree_quality", "Tree quality", "Quality of trees.", 0x5c8, Kind::I32, QUALITY, When::Now),
+-    untested("tree_tessellation_enabled", "Tree tessellation", "Tessellation of trees.", 0x5cc, Kind::Bool, SWITCH, When::Now),
+-    untested("imposter_quality", "Imposter quality", "Quality of imposters (flat stand-ins for distant objects).", 0x5d0, Kind::I32, QUALITY, When::Now),
+-    untested("vehicle_lod_bias", "Vehicle detail bias", "Detail bias of vehicles.", 0x5d4, Kind::F32, &[c("-1", -1.0), c("-0.5", -0.5), c("0", 0.0), c("0.5", 0.5), c("1", 1.0)], When::Now),
+-    untested("vehicle_max_texture_quality", "Vehicle texture limit", "Highest texture quality of vehicles.", 0x5d8, Kind::I32, QUALITY, When::Now),
+-    untested("vehicle_hd_count", "High-detail vehicles", "Vehicles in high detail at once.", 0x5dc, Kind::I32, &[c("0", 0.0), c("1", 1.0), c("2", 2.0), c("3", 3.0), c("4", 4.0), c("6", 6.0), c("8", 8.0)], When::Now),
+-    untested("volumetrics_lighting_quality", "Volumetric lighting quality", "Quality of the lighting of volumetric effects.", 0x5e0, Kind::I32, QUALITY, When::Reset),
+-    untested("volumetrics_raymarch_resolution_unclamped", "Volumetric full resolution", "Ray marching of volumetric effects at an unclamped resolution.", 0x5e8, Kind::Bool, SWITCH, When::Reset),
+-    untested("water_lighting_quality", "Water lighting quality", "Quality of the lighting of water.", 0x5ec, Kind::I32, QUALITY, When::Reset),
+-    untested("water_reflection_res_x", "Water reflection width", "Width of the water reflection.", 0x5f0, Kind::I32, &[c("256", 256.0), c("512", 512.0), c("1024", 1024.0), c("2048", 2048.0)], When::Now),
+-    untested("water_reflection_res_y", "Water reflection height", "Height of the water reflection.", 0x5f4, Kind::I32, &[c("128", 128.0), c("256", 256.0), c("512", 512.0), c("1024", 1024.0)], When::Now),
+-    untested("water_reflection_ssr", "Water screen-space reflection", "Screen-space reflections on water.", 0x5f8, Kind::Bool, SWITCH, When::Now),
+-    untested("water_simulation_quality", "Water simulation quality", "Quality of the water simulation.", 0x604, Kind::I32, QUALITY, When::Reset),
+-    untested("water_surface_wave_sim_quality", "Water wave simulation", "Quality of the water surface wave simulation.", 0x608, Kind::I32, QUALITY, When::Now),
+-    untested("water_tessellation_quality", "Water tessellation", "Tessellation of water.", 0x60c, Kind::I32, QUALITY, When::Now),
+-    untested("weapon_max_texture_quality", "Weapon texture limit", "Highest texture quality of weapons.", 0x610, Kind::I32, QUALITY, When::Now),
+-    untested("world_height_shadow_quality", "Height-map shadow quality", "Quality of the world height-map shadows.", 0x614, Kind::F32, &[c("0", 0.0), c("1", 1.0), c("2", 2.0), c("3", 3.0)], When::Now),
+-    untested("map_msaa", "Map multisampling", "Multisampling of the map.", 0x618, Kind::Bool, SWITCH, When::Now),
+-    untested("vrs_enabled", "Variable-rate shading", "Variable-rate shading.", 0x619, Kind::Bool, SWITCH, When::Now),
+-    untested("timecycle_quality", "Time-of-day quality", "Quality of the time-of-day effects.", 0x61c, Kind::I32, QUALITY, When::Now),
+-    untested("manual_mip_bias", "Texture level bias", "Texture level bias added by hand (below 0 sharper, above 0 blurrier).", 0x620, Kind::F32, &[c("-2", -2.0), c("-1", -1.0), c("-0.5", -0.5), c("0", 0.0), c("0.5", 0.5), c("1", 1.0)], When::Now),
++    untested(
++        "desired_fps",
++        "Desired frame rate",
++        "A frame rate the title keeps beside the cap; no reader of it was found.",
++        0x49c,
++        Kind::U32,
++        &[c("30", 30.0), c("40", 40.0), c("60", 60.0)],
++        When::Now,
++    ),
++    untested(
++        "directional_shadow_quality",
++        "Sun shadow quality",
++        "Quality of the sun's shadows.",
++        0x4a0,
++        Kind::I32,
++        QUALITY,
++        When::Reset,
++    ),
++    untested(
++        "global_illumination_quality",
++        "Global illumination quality",
++        "Quality of the global illumination.",
++        0x4a8,
++        Kind::I32,
++        QUALITY,
++        When::Reset,
++    ),
++    untested(
++        "graphics_quality_preset",
++        "Graphics quality preset",
++        "The title's graphics preset number; no reader of it was found.",
++        0x4ac,
++        Kind::F32,
++        &[c("0", 0.0), c("1", 1.0), c("2", 2.0), c("3", 3.0)],
++        When::Now,
++    ),
++    untested(
++        "lighting_quality",
++        "Lighting quality",
++        "Quality of the lighting.",
++        0x4b4,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "local_shadow_quality",
++        "Local shadow quality",
++        "Quality of the shadows of local lights.",
++        0x4b8,
++        Kind::I32,
++        QUALITY,
++        When::Reset,
++    ),
++    untested(
++        "mirror_quality",
++        "Mirror quality",
++        "Quality of mirror reflections.",
++        0x4bc,
++        Kind::I32,
++        QUALITY,
++        When::Reset,
++    ),
++    untested(
++        "particle_quality",
++        "Particle quality",
++        "Quality of particles.",
++        0x4c0,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "reflection_quality",
++        "Reflection quality",
++        "Quality of reflections.",
++        0x4c4,
++        Kind::I32,
++        QUALITY,
++        When::Reset,
++    ),
++    untested(
++        "subsurface_scatter_quality",
++        "Subsurface scattering",
++        "Quality of subsurface scattering (skin and the like).",
++        0x4c8,
++        Kind::I32,
++        QUALITY,
++        When::Reset,
++    ),
++    untested(
++        "tessellation",
++        "Tessellation",
++        "Tessellation level.",
++        0x4d0,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "texture_quality",
++        "Texture quality",
++        "Texture quality; no reader of it was found.",
++        0x4d4,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "volumetrics_quality",
++        "Volumetrics quality",
++        "Quality of volumetric effects (fog, light shafts).",
++        0x4d8,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "water_quality",
++        "Water quality",
++        "Quality of water.",
++        0x4dc,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "async_compute_enabled",
++        "Asynchronous compute",
++        "Lets the title run work on its asynchronous compute queue.",
++        0x4f0,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "alpha_transmission",
++        "Light through thin surfaces",
++        "Quality of light through thin surfaces (leaves, cloth).",
++        0x4f4,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "bvh_quality",
++        "Ray-tracing structure quality",
++        "Quality of the ray-tracing structures.",
++        0x4f8,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "damage_models_enabled",
++        "Damage models",
++        "Damage models of vehicles and objects.",
++        0x4fc,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "decal_quality",
++        "Decal quality",
++        "Quality of decals.",
++        0x500,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "decoration_resolution_shift",
++        "Decoration texture shift",
++        "Resolution of decoration textures, as a power-of-two shift down.",
++        0x504,
++        Kind::I32,
++        &[c("0", 0.0), c("1", 1.0), c("2", 2.0), c("3", 3.0)],
++        When::Reset,
++    ),
++    untested(
++        "deepsurface_quality",
++        "Deep surface quality",
++        "Quality of deep surfaces (snow, mud, sand that deforms).",
++        0x508,
++        Kind::I32,
++        QUALITY,
++        When::Reset,
++    ),
++    untested(
++        "directional_screen_space_shadow_quality",
++        "Sun screen-space shadows",
++        "Quality of the sun's screen-space shadows.",
++        0x50c,
++        Kind::F32,
++        &[c("0", 0.0), c("1", 1.0), c("2", 2.0), c("3", 3.0)],
++        When::Now,
++    ),
++    untested(
++        "fur_display_quality",
++        "Fur display quality",
++        "Quality of fur.",
++        0x514,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "grass_lod",
++        "Grass detail distance",
++        "Distance scale of grass detail.",
++        0x518,
++        Kind::F32,
++        &[
++            c("0.25", 0.25),
++            c("0.5", 0.5),
++            c("0.75", 0.75),
++            c("1", 1.0),
++            c("1.5", 1.5),
++            c("2", 2.0),
++            c("4", 4.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "hair_gpu_memory_budget",
++        "Hair memory budget",
++        "Memory budget of hair on the card.",
++        0x51c,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "hair_simulation_quality",
++        "Hair simulation quality",
++        "Quality of the hair simulation.",
++        0x520,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "lod_scale",
++        "Object detail distance",
++        "Distance scale of object detail.",
++        0x524,
++        Kind::F32,
++        &[
++            c("0.25", 0.25),
++            c("0.5", 0.5),
++            c("0.75", 0.75),
++            c("1", 1.0),
++            c("1.5", 1.5),
++            c("2", 2.0),
++            c("4", 4.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_global",
++        "Texture distance, all",
++        "Texture detail distance scale, all textures.",
++        0x528,
++        Kind::F32,
++        &[
++            c("0.25", 0.25),
++            c("0.5", 0.5),
++            c("0.75", 0.75),
++            c("1", 1.0),
++            c("1.5", 1.5),
++            c("2", 2.0),
++            c("4", 4.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_mat_high",
++        "Texture distance, high mat.",
++        "Texture detail distance scale, high-detail materials.",
++        0x52c,
++        Kind::F32,
++        &[
++            c("0.0625", 0.0625),
++            c("0.125", 0.125),
++            c("0.1875", 0.1875),
++            c("0.25", 0.25),
++            c("0.375", 0.375),
++            c("0.5", 0.5),
++            c("1", 1.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_mat_med",
++        "Texture distance, medium mat.",
++        "Texture detail distance scale, medium-detail materials.",
++        0x530,
++        Kind::F32,
++        &[
++            c("0.125", 0.125),
++            c("0.25", 0.25),
++            c("0.375", 0.375),
++            c("0.5", 0.5),
++            c("0.75", 0.75),
++            c("1", 1.0),
++            c("2", 2.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_mat_low",
++        "Texture distance, low mat.",
++        "Texture detail distance scale, low-detail materials.",
++        0x534,
++        Kind::F32,
++        &[
++            c("0.25", 0.25),
++            c("0.5", 0.5),
++            c("0.75", 0.75),
++            c("1", 1.0),
++            c("1.5", 1.5),
++            c("2", 2.0),
++            c("4", 4.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_buildings",
++        "Texture distance, buildings",
++        "Texture detail distance scale, buildings.",
++        0x538,
++        Kind::F32,
++        &[
++            c("0.25", 0.25),
++            c("0.5", 0.5),
++            c("0.75", 0.75),
++            c("1", 1.0),
++            c("1.5", 1.5),
++            c("2", 2.0),
++            c("4", 4.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_objects",
++        "Texture distance, objects",
++        "Texture detail distance scale, objects.",
++        0x53c,
++        Kind::F32,
++        &[
++            c("0.25", 0.25),
++            c("0.5", 0.5),
++            c("0.75", 0.75),
++            c("1", 1.0),
++            c("1.5", 1.5),
++            c("2", 2.0),
++            c("4", 4.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_hd",
++        "Texture distance, HD models",
++        "Texture detail distance scale, high-detail models.",
++        0x540,
++        Kind::F32,
++        &[
++            c("0.25", 0.25),
++            c("0.5", 0.5),
++            c("0.75", 0.75),
++            c("1", 1.0),
++            c("1.5", 1.5),
++            c("2", 2.0),
++            c("4", 4.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_orphan_hd",
++        "Texture distance, lone HD",
++        "Texture detail distance scale, high-detail models without a parent.",
++        0x544,
++        Kind::F32,
++        &[
++            c("0.25", 0.25),
++            c("0.5", 0.5),
++            c("0.75", 0.75),
++            c("1", 1.0),
++            c("1.5", 1.5),
++            c("2", 2.0),
++            c("4", 4.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_lod",
++        "Texture distance, distant",
++        "Texture detail distance scale, distant models.",
++        0x548,
++        Kind::F32,
++        &[
++            c("0.5", 0.5),
++            c("1", 1.0),
++            c("1.5", 1.5),
++            c("2", 2.0),
++            c("3", 3.0),
++            c("4", 4.0),
++            c("8", 8.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_slod1",
++        "Texture distance, far 1",
++        "Texture detail distance scale, far models, level 1.",
++        0x54c,
++        Kind::F32,
++        &[
++            c("1", 1.0),
++            c("2", 2.0),
++            c("3", 3.0),
++            c("4", 4.0),
++            c("6", 6.0),
++            c("8", 8.0),
++            c("16", 16.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_slod2",
++        "Texture distance, far 2",
++        "Texture detail distance scale, far models, level 2.",
++        0x550,
++        Kind::F32,
++        &[
++            c("2", 2.0),
++            c("4", 4.0),
++            c("6", 6.0),
++            c("8", 8.0),
++            c("12", 12.0),
++            c("16", 16.0),
++            c("32", 32.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_slod3",
++        "Texture distance, far 3",
++        "Texture detail distance scale, far models, level 3.",
++        0x554,
++        Kind::F32,
++        &[
++            c("4", 4.0),
++            c("8", 8.0),
++            c("12", 12.0),
++            c("16", 16.0),
++            c("24", 24.0),
++            c("32", 32.0),
++            c("64", 64.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "tex_lod_scale_slod4",
++        "Texture distance, far 4",
++        "Texture detail distance scale, far models, level 4.",
++        0x558,
++        Kind::F32,
++        &[
++            c("8", 8.0),
++            c("16", 16.0),
++            c("24", 24.0),
++            c("32", 32.0),
++            c("48", 48.0),
++            c("64", 64.0),
++            c("128", 128.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "small_cull_threshold",
++        "Small object cull size",
++        "Size under which small objects are not drawn.",
++        0x55c,
++        Kind::F32,
++        &[
++            c("0", 0.0),
++            c("0.5", 0.5),
++            c("1", 1.0),
++            c("2", 2.0),
++            c("4", 4.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "max_tex_upgrades_per_frame",
++        "Texture upgrades a frame",
++        "Texture detail upgrades the streamer makes a frame at most.",
++        0x560,
++        Kind::I32,
++        &[
++            c("1", 1.0),
++            c("2", 2.0),
++            c("5", 5.0),
++            c("10", 10.0),
++            c("20", 20.0),
++            c("40", 40.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "texture_streaming_quality",
++        "Texture streaming quality",
++        "Quality of texture streaming.",
++        0x564,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "lens_flares_screen_res_div_exponent",
++        "Lens flare resolution shift",
++        "Resolution of lens flares, as a power-of-two division of the screen.",
++        0x568,
++        Kind::I32,
++        &[
++            c("0", 0.0),
++            c("1", 1.0),
++            c("2", 2.0),
++            c("3", 3.0),
++            c("4", 4.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "ped_max_texture_quality",
++        "People texture limit",
++        "Highest texture quality of people.",
++        0x57c,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "ped_prop_max_texture_quality",
++        "People props texture limit",
++        "Highest texture quality of people's props.",
++        0x580,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "pom_quality",
++        "Parallax occlusion quality",
++        "Quality of parallax occlusion mapping.",
++        0x584,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "rt_directional_shadows",
++        "Ray-traced sun shadows",
++        "Ray-traced shadows of the sun.",
++        0x588,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "rt_local_shadows",
++        "Ray-traced local shadows",
++        "Ray-traced shadows of local lights.",
++        0x58c,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "rt_lod_light_shadows",
++        "Ray-traced distant lights",
++        "Ray-traced shadows of distant lights.",
++        0x590,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "rt_dynamic_shadows",
++        "Ray-traced moving shadows",
++        "Ray-traced shadows of moving objects.",
++        0x591,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "shadow_alpha_shadow_quality",
++        "See-through shadow quality",
++        "Quality of shadows of see-through surfaces.",
++        0x59c,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "shadow_alpha_tinted_shadows",
++        "Tinted see-through shadows",
++        "Tinted shadows of see-through surfaces.",
++        0x5a0,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "shadow_grass_shadows",
++        "Grass shadows",
++        "Quality of grass shadows.",
++        0x5a4,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "shadow_long_shadows",
++        "Long shadows",
++        "Long shadows.",
++        0x5a8,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "shadow_particle_shadows",
++        "Particle shadows",
++        "Shadows of particles.",
++        0x5a9,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "shadow_soft_shadows",
++        "Soft shadows",
++        "Soft shadows.",
++        0x5ac,
++        Kind::I32,
++        QUALITY,
++        When::Reset,
++    ),
++    untested(
++        "sharpen_intensity",
++        "Sharpening strength (adv.)",
++        "A second sharpening strength, of the advanced part; no reader of it was found.",
++        0x5b4,
++        Kind::F32,
++        &[
++            c("0", 0.0),
++            c("0.25", 0.25),
++            c("0.5", 0.5),
++            c("0.75", 0.75),
++            c("1", 1.0),
++            c("1.25", 1.25),
++            c("1.5", 1.5),
++            c("2", 2.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "ssro_sample_count",
++        "Screen-space samples",
++        "Samples of the screen-space reflection and occlusion.",
++        0x5b8,
++        Kind::I32,
++        &[c("1", 1.0), c("2", 2.0), c("4", 4.0), c("8", 8.0)],
++        When::Now,
++    ),
++    untested(
++        "transfer_queues_enabled",
++        "Transfer queues",
++        "Lets the title use its transfer queues.",
++        0x5c4,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "tree_quality",
++        "Tree quality",
++        "Quality of trees.",
++        0x5c8,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "tree_tessellation_enabled",
++        "Tree tessellation",
++        "Tessellation of trees.",
++        0x5cc,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "imposter_quality",
++        "Imposter quality",
++        "Quality of imposters (flat stand-ins for distant objects).",
++        0x5d0,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "vehicle_lod_bias",
++        "Vehicle detail bias",
++        "Detail bias of vehicles.",
++        0x5d4,
++        Kind::F32,
++        &[
++            c("-1", -1.0),
++            c("-0.5", -0.5),
++            c("0", 0.0),
++            c("0.5", 0.5),
++            c("1", 1.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "vehicle_max_texture_quality",
++        "Vehicle texture limit",
++        "Highest texture quality of vehicles.",
++        0x5d8,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "vehicle_hd_count",
++        "High-detail vehicles",
++        "Vehicles in high detail at once.",
++        0x5dc,
++        Kind::I32,
++        &[
++            c("0", 0.0),
++            c("1", 1.0),
++            c("2", 2.0),
++            c("3", 3.0),
++            c("4", 4.0),
++            c("6", 6.0),
++            c("8", 8.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "volumetrics_lighting_quality",
++        "Volumetric lighting quality",
++        "Quality of the lighting of volumetric effects.",
++        0x5e0,
++        Kind::I32,
++        QUALITY,
++        When::Reset,
++    ),
++    untested(
++        "volumetrics_raymarch_resolution_unclamped",
++        "Volumetric full resolution",
++        "Ray marching of volumetric effects at an unclamped resolution.",
++        0x5e8,
++        Kind::Bool,
++        SWITCH,
++        When::Reset,
++    ),
++    untested(
++        "water_lighting_quality",
++        "Water lighting quality",
++        "Quality of the lighting of water.",
++        0x5ec,
++        Kind::I32,
++        QUALITY,
++        When::Reset,
++    ),
++    untested(
++        "water_reflection_res_x",
++        "Water reflection width",
++        "Width of the water reflection.",
++        0x5f0,
++        Kind::I32,
++        &[
++            c("256", 256.0),
++            c("512", 512.0),
++            c("1024", 1024.0),
++            c("2048", 2048.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "water_reflection_res_y",
++        "Water reflection height",
++        "Height of the water reflection.",
++        0x5f4,
++        Kind::I32,
++        &[
++            c("128", 128.0),
++            c("256", 256.0),
++            c("512", 512.0),
++            c("1024", 1024.0),
++        ],
++        When::Now,
++    ),
++    untested(
++        "water_reflection_ssr",
++        "Water screen-space reflection",
++        "Screen-space reflections on water.",
++        0x5f8,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "water_simulation_quality",
++        "Water simulation quality",
++        "Quality of the water simulation.",
++        0x604,
++        Kind::I32,
++        QUALITY,
++        When::Reset,
++    ),
++    untested(
++        "water_surface_wave_sim_quality",
++        "Water wave simulation",
++        "Quality of the water surface wave simulation.",
++        0x608,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "water_tessellation_quality",
++        "Water tessellation",
++        "Tessellation of water.",
++        0x60c,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "weapon_max_texture_quality",
++        "Weapon texture limit",
++        "Highest texture quality of weapons.",
++        0x610,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "world_height_shadow_quality",
++        "Height-map shadow quality",
++        "Quality of the world height-map shadows.",
++        0x614,
++        Kind::F32,
++        &[c("0", 0.0), c("1", 1.0), c("2", 2.0), c("3", 3.0)],
++        When::Now,
++    ),
++    untested(
++        "map_msaa",
++        "Map multisampling",
++        "Multisampling of the map.",
++        0x618,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "vrs_enabled",
++        "Variable-rate shading",
++        "Variable-rate shading.",
++        0x619,
++        Kind::Bool,
++        SWITCH,
++        When::Now,
++    ),
++    untested(
++        "timecycle_quality",
++        "Time-of-day quality",
++        "Quality of the time-of-day effects.",
++        0x61c,
++        Kind::I32,
++        QUALITY,
++        When::Now,
++    ),
++    untested(
++        "manual_mip_bias",
++        "Texture level bias",
++        "Texture level bias added by hand (below 0 sharper, above 0 blurrier).",
++        0x620,
++        Kind::F32,
++        &[
++            c("-2", -2.0),
++            c("-1", -1.0),
++            c("-0.5", -0.5),
++            c("0", 0.0),
++            c("0.5", 0.5),
++            c("1", 1.0),
++        ],
++        When::Now,
++    ),
+ ];
+ 
+ #[cfg(test)]
+@@ -836,16 +1731,29 @@ mod tests {
+     #[test]
+     fn every_key_is_in_the_table_once() {
+         for (n, s) in SETTINGS.iter().enumerate() {
+-            assert!(SETTINGS[n + 1..].iter().all(|o| o.key != s.key), "{}", s.key);
++            assert!(
++                SETTINGS[n + 1..].iter().all(|o| o.key != s.key),
++                "{}",
++                s.key
++            );
+             if let Some(env) = s.env {
+-                assert!(SETTINGS[n + 1..].iter().all(|o| o.env != Some(env)), "{env}");
++                assert!(
++                    SETTINGS[n + 1..].iter().all(|o| o.env != Some(env)),
++                    "{env}"
++                );
+             }
+         }
+     }
+ 
+     #[test]
+     fn the_screen_effects_keep_the_titles_look_unless_asked() {
+-        let keys = ["depth_of_field", "vignette", "aim_vignette", "dark_edges", "heat_haze"];
++        let keys = [
++            "depth_of_field",
++            "vignette",
++            "aim_vignette",
++            "dark_edges",
++            "heat_haze",
++        ];
+         for key in keys {
+             let s = SETTINGS.iter().find(|s| s.key == key).expect(key);
+             assert!(matches!(s.target, Target::ScreenEffect(_)), "{key}");
+@@ -855,7 +1763,11 @@ mod tests {
+             assert!(!s.target.in_block(), "{key}");
+             assert!(!s.at_launch(), "{key}");
+             assert!(matches!(s.when, When::Start(_)), "{key}");
+-            assert_eq!(s.env, Some(format!("LARP_{}", key.to_ascii_uppercase()).as_str()), "{key}");
++            assert_eq!(
++                s.env,
++                Some(format!("LARP_{}", key.to_ascii_uppercase()).as_str()),
++                "{key}"
++            );
+             assert!(s.about.starts_with("Experimental"), "{key}");
+             assert!(lines(s.about, 74) <= 2, "{key}: {}", s.about);
+         }
 diff --git a/crates/larp-game/src/settings/zh.rs b/crates/larp-game/src/settings/zh.rs
 new file mode 100644
+index 0000000000000000000000000000000000000000..5539d981e87bd83df3bb7af78e9b219f00401b90
 --- /dev/null
 +++ b/crates/larp-game/src/settings/zh.rs
 @@ -0,0 +1,358 @@
@@ -376,13 +1564,58 @@ new file mode 100644
 +    }
 +}
 diff --git a/crates/larp-gpu/src/overlay.rs b/crates/larp-gpu/src/overlay.rs
-index e929496..50bbb8c 100644
+index e929496e25dae22e6126a5136cf1b9c58e3fb0dd..188ca88e04a891f2a428bfaa64d6ce48d4441b24 100644
 --- a/crates/larp-gpu/src/overlay.rs
 +++ b/crates/larp-gpu/src/overlay.rs
-@@ -141,6 +141,11 @@ pub fn show(panel: Panel) {
+@@ -16,6 +16,7 @@
+ //! uploaded by its own worker, so a present only records the copy.
+ 
+ mod font;
++mod painted;
+ pub mod perf;
+ 
+ use std::sync::{Mutex, OnceLock};
+@@ -104,7 +105,16 @@ const PLACES: [Place; 3] = [Place::Middle, Place::Corner, Place::Top];
+ /// more at each show, over all places).
+ struct Slot {
+     shown: AtomicBool,
+-    panel: Mutex<Option<(u64, Panel)>>,
++    panel: Mutex<Option<(u64, Content)>>,
++}
++
++pub type Painter =
++    std::sync::Arc<dyn Fn(u32, u32) -> Option<(u32, u32, Vec<[u8; 4]>)> + Send + Sync>;
++
++#[derive(Clone)]
++enum Content {
++    Panel(Panel),
++    Painted(Painter),
+ }
+ 
+ static SLOTS: [Slot; 3] = [const { Slot { shown: AtomicBool::new(false), panel: Mutex::new(None) } }; 3];
+@@ -116,9 +126,13 @@ static CHANGING: Mutex<()> = Mutex::new(());
+ static NUMBER: AtomicU64 = AtomicU64::new(0);
+ 
+ fn put(place: Place, panel: Panel) {
++    put_content(place, Content::Panel(panel));
++}
++
++fn put_content(place: Place, content: Content) {
+     let slot = &SLOTS[place as usize];
+     let number = NUMBER.fetch_add(1, Ordering::Relaxed) + 1;
+-    *slot.panel.lock().unwrap_or_else(|e| e.into_inner()) = Some((number, panel));
++    *slot.panel.lock().unwrap_or_else(|e| e.into_inner()) = Some((number, content));
+     mark_shown(place);
+ }
+ 
+@@ -141,11 +155,25 @@ pub fn show(panel: Panel) {
      put(Place::Middle, panel);
  }
  
++pub fn show_painted(painter: Painter) {
++    put_content(Place::Middle, Content::Painted(painter));
++}
++
 +/// How many panel columns `text` occupies. CJK takes two columns.
 +pub fn text_columns(text: &str) -> usize {
 +    text.chars().map(font::columns).sum()
@@ -391,7 +1624,17 @@ index e929496..50bbb8c 100644
  /// Shows no panel in the middle from the next present on.
  pub fn hide() {
      take_away(Place::Middle);
-@@ -594,31 +599,36 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+ }
+ 
++#[allow(dead_code)]
++pub(crate) fn hide_painted() {
++    hide();
++}
++
+ /// Shows `panel` in the top left corner from the next present on, in place
+ /// of the one shown there.
+ pub(crate) fn show_in_corner(panel: Panel) {
+@@ -594,31 +622,36 @@ fn raster(panel: &Panel, look: Look) -> Picture {
          fill(one, one, width.saturating_sub(one), (one + stripe).min(height), p.accent);
      }
      for (column, top, big, text, colour) in texts {
@@ -438,7 +1681,7 @@ index e929496..50bbb8c 100644
                              }
                          }
                      }
-@@ -632,6 +642,7 @@ fn raster(panel: &Panel, look: Look) -> Picture {
+@@ -632,6 +665,7 @@ fn raster(panel: &Panel, look: Look) -> Picture {
                      }
                  }
              }
@@ -446,7 +1689,432 @@ index e929496..50bbb8c 100644
          }
      }
      Picture {
-@@ -939,7 +950,7 @@ mod copy {
+@@ -729,17 +763,239 @@ pub(crate) unsafe fn encode(picture: &Picture, texel: Texel, to: *mut u8, pitch:
+ /// was drawn with (`look_of` gives it, or none if the panel does not fit),
+ /// unless it is the one numbered `drawn`. Drawn outside the place's lock,
+ /// which [`show`] takes.
+-fn picture(place: Place, drawn: u64, look_of: impl FnOnce(&Panel) -> Option<Look>) -> Option<(u64, Picture, Look)> {
+-    let (number, panel) = {
++fn content(place: Place, drawn: u64) -> Option<(u64, Content)> {
++    let (number, content) = {
+         let panel = SLOTS[place as usize].panel.lock().unwrap_or_else(|e| e.into_inner());
+-        let (number, panel) = panel.as_ref()?;
++        let (number, content) = panel.as_ref()?;
+         if *number == drawn {
+             return None;
+         }
+-        (*number, panel.clone())
++        (*number, content.clone())
+     };
+-    let look = look_of(&panel)?;
+-    Some((number, raster(&panel, look), look))
++    Some((number, content))
++}
++
++/// A painted picture blended over the back buffer by each pixel's alpha.
++mod blend {
++    use std::sync::{Mutex, OnceLock};
++
++    use windows::Win32::Foundation::RECT;
++    use windows::Win32::Graphics::Direct3D12::*;
++    use windows::Win32::Graphics::Dxgi::Common::*;
++    use windows::core::s;
++
++    use crate::host::{Host, transition};
++
++    const SOURCE: &str = r#"
++#define RS "RootConstants(num32BitConstants=8, b0), SRV(t0)"
++cbuffer Set : register(b0) { uint left; uint top; uint pitch; uint linear_light; uint wide; uint high; uint pq; float paper_white; };
++ByteAddressBuffer picture : register(t0);
++static const float PQ_M1 = 0.1593017578125, PQ_M2 = 78.84375;
++static const float PQ_C1 = 0.8359375, PQ_C2 = 18.8515625, PQ_C3 = 18.6875;
++static const float3x3 BT709_TO_BT2020 = {
++    0.6274039, 0.3292830, 0.0433131,
++    0.0690973, 0.9195404, 0.0113623,
++    0.0163914, 0.0880133, 0.8955953,
++};
++[RootSignature(RS)]
++float4 corner(uint i : SV_VertexID) : SV_Position {
++    return float4(float(i & 1) * 4.0 - 1.0, float(i >> 1) * 4.0 - 1.0, 0.0, 1.0);
++}
++[RootSignature(RS)]
++float4 shade(float4 at : SV_Position) : SV_Target {
++    uint2 p = uint2(clamp(int2(at.xy) - int2(left, top), int2(0, 0), int2(wide, high) - 1));
++    uint word = picture.Load(p.y * pitch + p.x * 4);
++    float4 c = float4(word & 255, (word >> 8) & 255, (word >> 16) & 255, word >> 24) / 255.0;
++    if (linear_light != 0) {
++        float3 lo = c.rgb / 12.92;
++        float3 hi = pow((c.rgb + 0.055) / 1.055, 2.4);
++        c.rgb = lerp(hi, lo, step(c.rgb, 0.04045));
++    }
++    if (pq != 0) {
++        c.rgb = mul(BT709_TO_BT2020, pow(c.rgb, 2.2)) * (paper_white / 10000.0);
++        float3 q = pow(saturate(c.rgb), PQ_M1);
++        c.rgb = pow((PQ_C1 + PQ_C2 * q) / (1 + PQ_C3 * q), PQ_M2);
++    }
++    return c;
++}
++"#;
++
++    struct Pass {
++        root: ID3D12RootSignature,
++        vs: Vec<u8>,
++        ps: Vec<u8>,
++        made: Mutex<Vec<(i32, Option<ID3D12PipelineState>)>>,
++    }
++
++    unsafe impl Send for Pass {}
++    unsafe impl Sync for Pass {}
++
++    fn pass(host: &Host) -> Option<&'static Pass> {
++        static PASS: OnceLock<Option<Pass>> = OnceLock::new();
++        PASS.get_or_init(|| {
++            let made = || -> windows::core::Result<Pass> {
++                let vs = crate::host::compile(SOURCE, s!("corner"), s!("vs_5_1"))?;
++                let ps = crate::host::compile(SOURCE, s!("shade"), s!("ps_5_1"))?;
++                let root: ID3D12RootSignature =
++                    unsafe { host.device.CreateRootSignature(0, &ps[..])? };
++                Ok(Pass {
++                    root,
++                    vs,
++                    ps,
++                    made: Mutex::default(),
++                })
++            };
++            made()
++                .inspect_err(|e| {
++                    tracing::warn!(
++                        error = %e,
++                        "overlay: no blend pass, the menu is drawn solid"
++                    )
++                })
++                .ok()
++        })
++        .as_ref()
++    }
++
++    fn pipeline(host: &Host, pass: &Pass, format: DXGI_FORMAT) -> Option<ID3D12PipelineState> {
++        let mut made = pass.made.lock().unwrap_or_else(|e| e.into_inner());
++        if let Some((_, p)) = made.iter().find(|m| m.0 == format.0) {
++            return p.clone();
++        }
++        let code = |bytes: &[u8]| D3D12_SHADER_BYTECODE {
++            pShaderBytecode: bytes.as_ptr().cast(),
++            BytecodeLength: bytes.len(),
++        };
++        let mut blend = D3D12_BLEND_DESC::default();
++        blend.RenderTarget[0] = D3D12_RENDER_TARGET_BLEND_DESC {
++            BlendEnable: true.into(),
++            SrcBlend: D3D12_BLEND_SRC_ALPHA,
++            DestBlend: D3D12_BLEND_INV_SRC_ALPHA,
++            BlendOp: D3D12_BLEND_OP_ADD,
++            SrcBlendAlpha: D3D12_BLEND_ZERO,
++            DestBlendAlpha: D3D12_BLEND_ONE,
++            BlendOpAlpha: D3D12_BLEND_OP_ADD,
++            RenderTargetWriteMask: 0x7,
++            ..Default::default()
++        };
++        let mut formats = [DXGI_FORMAT(0); 8];
++        formats[0] = format;
++        let p = unsafe {
++            let desc = D3D12_GRAPHICS_PIPELINE_STATE_DESC {
++                pRootSignature: std::mem::transmute_copy(&pass.root),
++                VS: code(&pass.vs),
++                PS: code(&pass.ps),
++                BlendState: blend,
++                SampleMask: u32::MAX,
++                RasterizerState: D3D12_RASTERIZER_DESC {
++                    FillMode: D3D12_FILL_MODE_SOLID,
++                    CullMode: D3D12_CULL_MODE_NONE,
++                    DepthClipEnable: true.into(),
++                    ..Default::default()
++                },
++                PrimitiveTopologyType: D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE,
++                NumRenderTargets: 1,
++                RTVFormats: formats,
++                SampleDesc: DXGI_SAMPLE_DESC {
++                    Count: 1,
++                    Quality: 0,
++                },
++                ..Default::default()
++            };
++            host.device
++                .CreateGraphicsPipelineState::<ID3D12PipelineState>(&desc)
++        }
++        .inspect_err(|e| {
++            tracing::warn!(
++                error = %e,
++                format = format.0,
++                "overlay: no blend pipeline for this format"
++            )
++        })
++        .ok();
++        made.push((format.0, p.clone()));
++        p
++    }
++
++    fn takes(format: DXGI_FORMAT) -> bool {
++        [
++            DXGI_FORMAT_R8G8B8A8_UNORM,
++            DXGI_FORMAT_B8G8R8A8_UNORM,
++            DXGI_FORMAT_R10G10B10A2_UNORM,
++            DXGI_FORMAT_R16G16B16A16_FLOAT,
++        ]
++        .contains(&format)
++    }
++
++    pub(super) fn draw(
++        host: &Host,
++        list: &ID3D12GraphicsCommandList,
++        back: &ID3D12Resource,
++        format: DXGI_FORMAT,
++        (width, height): (u32, u32),
++        picture: &ID3D12Resource,
++        pitch: u32,
++        at: (u32, u32),
++        size: (u32, u32),
++    ) -> bool {
++        if !takes(format) || at.0 >= width || at.1 >= height {
++            return false;
++        }
++        let Some(pass) = pass(host) else {
++            return false;
++        };
++        let Some(pipeline) = pipeline(host, pass, format) else {
++            return false;
++        };
++        let rtv = host.rtv(0, Some(back), None);
++        let linear = u32::from(format == DXGI_FORMAT_R16G16B16A16_FLOAT);
++        let pq = u32::from(format == DXGI_FORMAT_R10G10B10A2_UNORM && crate::hdr::hdr_active());
++        let words = [
++            at.0,
++            at.1,
++            pitch,
++            linear,
++            size.0.max(1),
++            size.1.max(1),
++            pq,
++            crate::hdr::paper_white().to_bits(),
++        ];
++        let rect = RECT {
++            left: at.0 as i32,
++            top: at.1 as i32,
++            right: (at.0 + size.0).min(width) as i32,
++            bottom: (at.1 + size.1).min(height) as i32,
++        };
++        unsafe {
++            list.ResourceBarrier(&[transition(
++                back,
++                D3D12_RESOURCE_STATE_COPY_DEST,
++                D3D12_RESOURCE_STATE_RENDER_TARGET,
++            )]);
++            list.SetGraphicsRootSignature(&pass.root);
++            list.SetPipelineState(&pipeline);
++            list.SetGraphicsRoot32BitConstants(0, words.len() as u32, words.as_ptr().cast(), 0);
++            list.SetGraphicsRootShaderResourceView(1, picture.GetGPUVirtualAddress());
++            list.OMSetRenderTargets(1, Some(&rtv), false, None);
++            list.RSSetViewports(&[D3D12_VIEWPORT {
++                TopLeftX: 0.0,
++                TopLeftY: 0.0,
++                Width: width as f32,
++                Height: height as f32,
++                MinDepth: 0.0,
++                MaxDepth: 1.0,
++            }]);
++            list.RSSetScissorRects(&[rect]);
++            list.IASetPrimitiveTopology(windows::Win32::Graphics::Direct3D::D3D_PRIMITIVE_TOPOLOGY(4));
++            list.DrawInstanced(3, 1, 0, 0);
++            list.ResourceBarrier(&[transition(
++                back,
++                D3D12_RESOURCE_STATE_RENDER_TARGET,
++                D3D12_RESOURCE_STATE_COPY_DEST,
++            )]);
++        }
++        true
++    }
+ }
+ 
+ pub(crate) use copy::record;
+@@ -752,7 +1008,10 @@ mod copy {
+     use windows::Win32::Graphics::Direct3D12::*;
+     use windows::Win32::Graphics::Dxgi::Common::*;
+ 
+-    use super::{Look, PLACES, Panel, Picture, Place, SLOTS, Texel, encode, perf, picture, raster, scale, size};
++    use super::{
++        Content, Look, PLACES, Panel, Picture, Place, SLOTS, Texel, blend, content, encode, painted,
++        perf, raster, scale, size,
++    };
+ 
+     /// A place's drawn panel: an upload buffer laid out as a texture of the
+     /// back buffer's format, for one output, and the number of the panel in
+@@ -771,6 +1030,7 @@ mod copy {
+         buffer: ID3D12Resource,
+         footprint: D3D12_PLACED_SUBRESOURCE_FOOTPRINT,
+         inset: u32,
++        blend: bool,
+     }
+ 
+     /// Between the corner's panel and the output's edges, before scaling.
+@@ -829,7 +1089,54 @@ mod copy {
+         };
+         // SAFETY: the new mapped buffer holds pitch bytes for each row.
+         unsafe { encode(picture, texel, data, pitch as usize) };
+-        Some(Prepared { buffer, footprint, inset })
++        Some(Prepared {
++            buffer,
++            footprint,
++            inset,
++            blend: false,
++        })
++    }
++
++    fn prepare_rgba(
++        host: &crate::host::Host,
++        width: u32,
++        height: u32,
++        rgba: &[[u8; 4]],
++        inset: u32,
++    ) -> Option<Prepared> {
++        if rgba.len() != width as usize * height as usize {
++            return None;
++        }
++        let pitch = (u64::from(width) * 4)
++            .next_multiple_of(u64::from(D3D12_TEXTURE_DATA_PITCH_ALIGNMENT));
++        let (buffer, data) = host.upload_buffer(
++            crate::hostmem::Pool::Upload,
++            pitch * u64::from(height),
++        )?;
++        for (y, row) in rgba.chunks_exact(width as usize).enumerate() {
++            let to = unsafe { data.add(y * pitch as usize) };
++            for (x, pixel) in row.iter().enumerate() {
++                unsafe {
++                    to.add(x * 4).cast::<[u8; 4]>().write_unaligned(*pixel);
++                }
++            }
++        }
++        let footprint = D3D12_PLACED_SUBRESOURCE_FOOTPRINT {
++            Offset: 0,
++            Footprint: D3D12_SUBRESOURCE_FOOTPRINT {
++                Format: DXGI_FORMAT_R8G8B8A8_UNORM,
++                Width: width,
++                Height: height,
++                Depth: 1,
++                RowPitch: pitch as u32,
++            },
++        };
++        Some(Prepared {
++            buffer,
++            footprint,
++            inset,
++            blend: true,
++        })
+     }
+ 
+     pub(super) fn prepare_corner(panel: &Panel, (width, height, format): CornerOutput) -> Option<Prepared> {
+@@ -875,7 +1182,7 @@ mod copy {
+     ) -> Option<ID3D12Resource> {
+         if place == Place::Corner && perf::off_present() {
+             let ready = perf::drawn((width, height, format))?;
+-            return record_prepared(list, back, width, height, place, &ready);
++            return record_prepared(host, list, back, format, width, height, place, &ready);
+         }
+         let mut drawn = DRAWN[place as usize].lock().unwrap_or_else(|e| e.into_inner());
+         let output = (width, height, format.0);
+@@ -883,35 +1190,81 @@ mod copy {
+             *drawn = None;
+         }
+         let d = drawn.get_or_insert_with(|| Drawn { output, panel: None, number: 0 });
+-        let look_of = |panel: &Panel| match place {
+-            Place::Middle => {
+-                let s = scale(panel, width, height);
+-                (s > 0).then(|| Look::menu(s))
+-            }
+-            Place::Corner | Place::Top => corner_look(panel, width, height),
+-        };
+-        if let Some((number, picture, look)) = picture(place, d.number, look_of) {
+-            let inset = if place == Place::Middle { 0 } else { look.px(CORNER_INSET) };
+-            d.panel = Some(prepare(host, &picture, format, texel, inset)?);
++        if let Some((number, content)) = content(place, d.number) {
++            d.panel = Some(match content {
++                Content::Panel(panel) => {
++                    let look = match place {
++                        Place::Middle => {
++                            let s = scale(&panel, width, height);
++                            if s == 0 {
++                                return None;
++                            }
++                            Look::menu(s)
++                        }
++                        Place::Corner | Place::Top => corner_look(&panel, width, height)?,
++                    };
++                    let inset = if place == Place::Middle {
++                        0
++                    } else {
++                        look.px(CORNER_INSET)
++                    };
++                    prepare(host, &raster(&panel, look), format, texel, inset)?
++                }
++                Content::Painted(painter) => {
++                    let (w, h, rgba) = painter(width, height)?;
++                    prepare_rgba(host, w, h, &rgba, 0)?
++                }
++            });
+             d.number = number;
+         }
+-        record_prepared(list, back, width, height, place, d.panel.as_ref()?)
++        record_prepared(
++            host,
++            list,
++            back,
++            format,
++            width,
++            height,
++            place,
++            d.panel.as_ref()?,
++        )
+     }
+ 
+     fn record_prepared(
++        host: &crate::host::Host,
+         list: &ID3D12GraphicsCommandList,
+         back: &ID3D12Resource,
++        format: DXGI_FORMAT,
+         width: u32,
+         height: u32,
+         place: Place,
+         panel: &Prepared,
+     ) -> Option<ID3D12Resource> {
+-        let Prepared { buffer, footprint, inset } = panel;
++        let Prepared {
++            buffer,
++            footprint,
++            inset,
++            blend,
++        } = panel;
+         let inset = *inset;
+         let f = footprint.Footprint;
+         if f.Width + inset > width || f.Height + inset > height {
+             return None;
+         }
++        if *blend {
++            let at = painted::place(f.Width, f.Height, width, height);
++            return blend::draw(
++                host,
++                list,
++                back,
++                format,
++                (width, height),
++                buffer,
++                f.RowPitch,
++                at,
++                (f.Width, f.Height),
++            )
++            .then(|| buffer.clone());
++        }
+         let (x, y) = match place {
+             Place::Middle => ((width - f.Width) / 2, (height - f.Height) / 2),
+             Place::Corner => (inset, inset),
+@@ -939,7 +1292,7 @@ mod copy {
  
  #[cfg(test)]
  mod theme_tests {
@@ -455,7 +2123,7 @@ index e929496..50bbb8c 100644
  
      #[test]
      fn overlay_palette_parses_presets_and_token_overrides() {
-@@ -954,4 +965,167 @@ mod theme_tests {
+@@ -954,4 +1307,187 @@ mod theme_tests {
          assert_eq!(custom.ok, [0x00, 0xff, 0x88]);
          assert_eq!(custom.fg, OverlayPalette::OBSIDIAN.fg);
      }
@@ -622,9 +2290,29 @@ index e929496..50bbb8c 100644
 +            file.write_all(&vec![0; row - width as usize * 3]).unwrap();
 +        }
 +    }
++}
++
++#[cfg(test)]
++mod painted_tests {
++    #[test]
++    fn painted_rgba_blends_by_its_alpha() {
++        assert_eq!(
++            super::painted::mix_alpha([10, 20, 30, 255], [200, 100, 50, 128]),
++            [105, 60, 40, 255]
++        );
++        assert_eq!(
++            super::painted::mix_alpha([10, 20, 30, 255], [200, 100, 50, 0]),
++            [10, 20, 30, 255]
++        );
++    }
++
++    #[test]
++    fn painted_picture_is_centred_in_the_middle_slot() {
++        assert_eq!(super::painted::place(2, 1, 4, 3), (1, 1));
++    }
  }
 diff --git a/crates/larp-gpu/src/overlay/font.rs b/crates/larp-gpu/src/overlay/font.rs
-index 3e741f3..6d30ac9 100644
+index 3e741f3ec3bc234664dc32ec982a3fb6553ca389..6d30ac90b1a85fccecbe6606d17ed1bdaa58f756 100644
 --- a/crates/larp-gpu/src/overlay/font.rs
 +++ b/crates/larp-gpu/src/overlay/font.rs
 @@ -4,6 +4,9 @@
@@ -874,11 +2562,127 @@ index 3e741f3..6d30ac9 100644
 +        );
 +    }
  }
+diff --git a/crates/larp-gpu/src/overlay/painted.rs b/crates/larp-gpu/src/overlay/painted.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..183925041c780f5d0b226d4be98798df53240c8d
+--- /dev/null
++++ b/crates/larp-gpu/src/overlay/painted.rs
+@@ -0,0 +1,21 @@
++#[cfg(test)]
++pub(crate) fn mix_alpha(bottom: [u8; 4], top: [u8; 4]) -> [u8; 4] {
++    let a = u32::from(top[3]);
++    let keep = 255 - a;
++    let mix = |under: u8, over: u8| {
++        ((u32::from(over) * a + u32::from(under) * keep + 127) / 255) as u8
++    };
++    [
++        mix(bottom[0], top[0]),
++        mix(bottom[1], top[1]),
++        mix(bottom[2], top[2]),
++        255,
++    ]
++}
++
++pub(crate) fn place(width: u32, height: u32, output_width: u32, output_height: u32) -> (u32, u32) {
++    (
++        output_width.saturating_sub(width) / 2,
++        output_height.saturating_sub(height) / 2,
++    )
++}
+diff --git a/crates/larp-hle/src/modules/gameinput.rs b/crates/larp-hle/src/modules/gameinput.rs
+index 04827d131e8e0b358337da1af05af834628c3977..ea318a15ecaea4dc87043cd0e654d3cddde56b3c 100644
+--- a/crates/larp-hle/src/modules/gameinput.rs
++++ b/crates/larp-hle/src/modules/gameinput.rs
+@@ -422,22 +422,25 @@ fn record_keys(mut keys: Vec<KeyState>) -> Vec<KeyState> {
+ /// The settings menu's share of a poll (`crate::settings`): the actions
+ /// held on the host's pads (joined) and keyboard. While the menu takes the
+ /// input the title gets a pad at rest and no keys.
++fn menu_key_action(vk: u8) -> Option<u32> {
++    use crate::settings as menu;
++    match vk {
++        0x79 => Some(menu::TOGGLE),
++        0x76 => Some(menu::FIRST_PERSON),
++        0x26 => Some(menu::UP),
++        0x28 => Some(menu::DOWN),
++        0x25 => Some(menu::LEFT),
++        0x27 => Some(menu::RIGHT),
++        0x0D => Some(menu::CONFIRM),
++        0x1B => Some(menu::BACK),
++        0x51 | 0x21 => Some(menu::PREV_PAGE),
++        0x45 | 0x09 | 0x22 => Some(menu::NEXT_PAGE),
++        _ => None,
++    }
++}
++
+ fn menu_input(pad: PadState, mut keys: Vec<KeyState>) -> (PadState, Vec<KeyState>) {
+     use crate::settings as menu;
+-    // Virtual keys: F10, F7, the arrows, Enter, Escape, Tab, Page Up, Page Down.
+-    const KEYS: [(u8, u32); 11] = [
+-        (0x79, menu::TOGGLE),
+-        (0x76, menu::FIRST_PERSON),
+-        (0x26, menu::UP),
+-        (0x28, menu::DOWN),
+-        (0x25, menu::LEFT),
+-        (0x27, menu::RIGHT),
+-        (0x0D, menu::CONFIRM),
+-        (0x1B, menu::BACK),
+-        (0x09, menu::NEXT_PAGE),
+-        (0x21, menu::PREV_PAGE),
+-        (0x22, menu::NEXT_PAGE),
+-    ];
+     const BUTTONS: [(u32, u32); 8] = [
+         (UP, menu::UP),
+         (DOWN, menu::DOWN),
+@@ -448,10 +451,10 @@ fn menu_input(pad: PadState, mut keys: Vec<KeyState>) -> (PadState, Vec<KeyState
+         (LEFT_SHOULDER, menu::PREV_PAGE),
+         (RIGHT_SHOULDER, menu::NEXT_PAGE),
+     ];
+-    let mut held = KEYS
++    let mut held = keys
+         .iter()
+-        .filter(|(vk, _)| keys.iter().any(|k| k.virtual_key == *vk))
+-        .fold(0, |all, (_, action)| all | action);
++        .filter_map(|key| menu_key_action(key.virtual_key))
++        .fold(0, |all, action| all | action);
+     held |= BUTTONS.iter().filter(|(bit, _)| pad.buttons & bit != 0).fold(0, |all, (_, action)| all | action);
+     // The left stick as a d-pad.
+     for (on, action) in [(pad.left_y > 0.5, menu::UP), (pad.left_y < -0.5, menu::DOWN), (pad.left_x < -0.5, menu::LEFT), (pad.left_x > 0.5, menu::RIGHT)] {
+@@ -1755,7 +1758,7 @@ pub(super) fn extended_scan_code(vk: u8, raw_scan: u32) -> u32 {
+ 
+ #[cfg(test)]
+ mod extended_scan_tests {
+-    use super::extended_scan_code;
++    use super::{extended_scan_code, menu_key_action};
+ 
+     #[test]
+     fn extended_scan_code_flags_arrows_and_nav_keys() {
+@@ -1792,4 +1795,13 @@ mod extended_scan_tests {
+             assert_eq!(extended_scan_code(vk, raw), raw, "vk {vk:#x}");
+         }
+     }
++
++    #[test]
++    fn menu_keys_include_q_and_e_for_tabs() {
++        assert_eq!(menu_key_action(0x51), Some(crate::settings::PREV_PAGE));
++        assert_eq!(menu_key_action(0x45), Some(crate::settings::NEXT_PAGE));
++        assert_eq!(menu_key_action(0x09), Some(crate::settings::NEXT_PAGE));
++        assert_eq!(menu_key_action(0x21), Some(crate::settings::PREV_PAGE));
++        assert_eq!(menu_key_action(0x22), Some(crate::settings::NEXT_PAGE));
++    }
+ }
 diff --git a/crates/larp-hle/src/settings.rs b/crates/larp-hle/src/settings.rs
-index 170a4a8..9194969 100644
+index 170a4a89eac772db7eccfa149094bd18c3cb87c6..fd1d5e65ef76cb348279417ecf3a1761eef4e90f 100644
 --- a/crates/larp-hle/src/settings.rs
 +++ b/crates/larp-hle/src/settings.rs
-@@ -30,7 +30,10 @@ use std::sync::Mutex;
+@@ -23,6 +23,7 @@
+ //! the menu (`larp_game::settings::Setting::at_launch`).
+ 
+ mod file;
++mod look;
+ mod menu;
+ 
+ use std::path::{Path, PathBuf};
+@@ -30,7 +31,10 @@ use std::sync::Mutex;
  use std::sync::atomic::{AtomicBool, Ordering};
  
  use larp_game::hooks::SettingsManager;
@@ -890,7 +2694,7 @@ index 170a4a8..9194969 100644
  
  pub use menu::{
      BACK, CONFIRM, DOWN, FIRST_PERSON, LEFT, NEXT_PAGE, PREV_PAGE, RIGHT, TOGGLE, UP, input,
-@@ -85,11 +88,13 @@ impl Opt {
+@@ -85,11 +89,13 @@ impl Opt {
  
      fn text(&self, pick: Pick) -> String {
          match pick {
@@ -908,7 +2712,7 @@ index 170a4a8..9194969 100644
              },
          }
      }
-@@ -97,7 +102,7 @@ impl Opt {
+@@ -97,7 +103,7 @@ impl Opt {
      /// A number as its choice's text if one has it.
      fn number(&self, v: f64) -> String {
          if let Some(c) = self.def.choices.iter().find(|c| (c.value - v).abs() < 1e-4) {
@@ -917,8 +2721,1339 @@ index 170a4a8..9194969 100644
          }
          if let Target::OutputSize { .. } = self.def.target {
              let (w, h) = size_of(v);
+diff --git a/crates/larp-hle/src/settings/look.rs b/crates/larp-hle/src/settings/look.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..498dd8df5abf647a84ac48b64886208afb2e729d
+--- /dev/null
++++ b/crates/larp-hle/src/settings/look.rs
+@@ -0,0 +1,1325 @@
++use larp_game::settings::Page;
++use larp_game::settings::{When, about as setting_about, label as setting_label};
++use larp_gpu::overlay;
++
++use super::{State, menu};
++use super::menu::{BACK, CONFIRM, DOWN, LEFT, NEXT_PAGE, PREV_PAGE, RIGHT, UP};
++
++#[derive(Default)]
++pub(super) struct Place {
++    pub(super) tab: usize,
++    pub(super) row: Vec<usize>,
++    pub(super) scroll: Vec<f32>,
++    pub(super) choosing: Option<usize>,
++}
++
++#[derive(Clone, Copy, PartialEq, Eq, Debug)]
++pub(super) enum Item {
++    Opt(usize),
++    Control(usize),
++}
++
++pub(super) struct Section {
++    pub(super) title: &'static str,
++    pub(super) items: Vec<Item>,
++}
++
++pub(super) struct Tab {
++    pub(super) name: &'static str,
++    pub(super) sections: Vec<Section>,
++}
++
++const PICTURE_LAYOUT: &[(usize, &str, &[&str])] = &[
++    (
++        0,
++        "输出",
++        &["display_mode", "hdr", "frame_rate"],
++    ),
++    (0, "画面", &["gamma", "motion_blur"]),
++    (
++        0,
++        "屏幕效果",
++        &[
++            "depth_of_field",
++            "vignette",
++            "aim_vignette",
++            "dark_edges",
++            "heat_haze",
++        ],
++    ),
++    (
++        1,
++        "性能",
++        &[
++            "texture_detail",
++            "scaling_mode",
++            "taa",
++            "draw_scale",
++            "crowd_density",
++            "traffic_density",
++        ],
++    ),
++    (
++        2,
++        "超分辨率",
++        &[
++            "upscaler",
++            "upscaler_mode",
++            "upscaler_sharpening",
++            "upscaler_sharpener",
++        ],
++    ),
++    (2, "光线重建", &["ray_reconstruction"]),
++    (
++        2,
++        "帧生成",
++        &["frame_generation", "frame_generator", "reflex"],
++    ),
++    (3, "视角", &["first_person"]),
++];
++
++const TAB_NAMES: [&str; 5] = ["显示", "性能", "超分", "控制", "未测试"];
++
++fn find(s: &State, key: &str) -> Option<usize> {
++    s.opts
++        .iter()
++        .position(|opt| opt.def.key == key && !opt.def.at_launch())
++}
++
++fn push_item(sections: &mut [Vec<Item>], at: usize, item: Item) {
++    if let Some(section) = sections.get_mut(at) {
++        section.push(item);
++    }
++}
++
++fn tabs(s: &State) -> Vec<Tab> {
++    let mut picture = vec![Vec::new(); PICTURE_LAYOUT.len()];
++    let mut placed = vec![false; s.opts.len()];
++    for (slot, (_, _, keys)) in PICTURE_LAYOUT.iter().enumerate() {
++        for key in *keys {
++            if let Some(index) = find(s, key) {
++                placed[index] = true;
++                push_item(&mut picture, slot, Item::Opt(index));
++            }
++        }
++    }
++    for (index, opt) in s.opts.iter().enumerate() {
++        if opt.def.page == Page::Picture && !opt.def.at_launch() && !placed[index] {
++            picture[0].push(Item::Opt(index));
++        }
++    }
++
++    let mut shadows = Vec::new();
++    let mut textures = Vec::new();
++    let mut water = Vec::new();
++    let mut other = Vec::new();
++    for (index, opt) in s.opts.iter().enumerate() {
++        if opt.def.page != Page::Untested {
++            continue;
++        }
++        let key = opt.def.key;
++        let item = Item::Opt(index);
++        if key.contains("shadow") || key.starts_with("rt_") {
++            shadows.push(item);
++        } else if key.starts_with("water") || key.starts_with("volumetrics") {
++            water.push(item);
++        } else if key.contains("texture")
++            || key.starts_with("tex_")
++            || key.contains("lod")
++            || key.contains("decal")
++            || key.contains("decor")
++        {
++            textures.push(item);
++        } else {
++            other.push(item);
++        }
++    }
++
++    let controls = menu::control_rows()
++        .into_iter()
++        .enumerate()
++        .map(|(index, _)| Item::Control(index))
++        .collect();
++    let mut display_sections = Vec::new();
++    let mut performance_sections = Vec::new();
++    let mut upscaling_sections = Vec::new();
++    for (slot, (_, title, _)) in PICTURE_LAYOUT.iter().enumerate() {
++        let items = std::mem::take(&mut picture[slot]);
++        if items.is_empty() {
++            continue;
++        }
++        let section = Section { title, items };
++        match slot {
++            0..=2 => display_sections.push(section),
++            3 => performance_sections.push(section),
++            _ => upscaling_sections.push(section),
++        }
++    }
++    let mut tabs = vec![
++        Tab {
++            name: TAB_NAMES[0],
++            sections: display_sections,
++        },
++        Tab {
++            name: TAB_NAMES[1],
++            sections: performance_sections,
++        },
++        Tab {
++            name: TAB_NAMES[2],
++            sections: upscaling_sections,
++        },
++        Tab {
++            name: TAB_NAMES[3],
++            sections: vec![Section {
++                title: "控制",
++                items: controls,
++            }],
++        },
++        Tab {
++            name: TAB_NAMES[4],
++            sections: [
++                ("阴影与光线追踪", shadows),
++                ("纹理与细节距离", textures),
++                ("水面与体积效果", water),
++                ("其他", other),
++            ]
++            .into_iter()
++            .filter(|(_, items)| !items.is_empty())
++            .map(|(title, items)| Section { title, items })
++            .collect(),
++        },
++    ];
++    tabs.retain(|tab| !tab.sections.is_empty());
++    tabs
++}
++
++fn rows(tab: &Tab) -> Vec<Item> {
++    tab.sections
++        .iter()
++        .flat_map(|section| section.items.iter().copied())
++        .collect()
++}
++
++fn index(pick: super::Pick) -> usize {
++    pick.map_or(0, |value| value + 1)
++}
++
++fn pick(index: usize) -> super::Pick {
++    index.checked_sub(1)
++}
++
++fn step(from: usize, by: usize, count: usize) -> usize {
++    (from + by) % count.max(1)
++}
++
++pub(super) fn act_on(s: &mut State, act: u32) -> bool {
++    let tabs = tabs(s);
++    s.menu.look.row.resize(tabs.len(), 0);
++    s.menu.look.scroll.resize(tabs.len(), 0.0);
++    s.menu.look.tab = s.menu.look.tab.min(tabs.len().saturating_sub(1));
++    let tab = s.menu.look.tab;
++    let list = rows(&tabs[tab]);
++    let at = s.menu.look.row[tab].min(list.len().saturating_sub(1));
++
++    if let Some(choice) = s.menu.look.choosing {
++        match list.get(at).copied() {
++            Some(Item::Opt(option)) => {
++                let count = s.opts[option].def.choices.len() + 1;
++                if act & (LEFT | UP) != 0 {
++                    s.menu.look.choosing = Some(step(choice, count - 1, count));
++                } else if act & (RIGHT | DOWN) != 0 {
++                    s.menu.look.choosing = Some(step(choice, 1, count));
++                } else if act & CONFIRM != 0 {
++                    s.menu.look.choosing = None;
++                    menu::change(s, option, pick(choice));
++                } else if act & BACK != 0 {
++                    s.menu.look.choosing = None;
++                }
++            }
++            Some(Item::Control(index)) => {
++                let row = menu::control_rows()[index];
++                let count = menu::control_choice_count_for_look(row).max(1);
++                if act & (LEFT | UP) != 0 {
++                    s.menu.look.choosing = Some(step(choice, count - 1, count));
++                } else if act & (RIGHT | DOWN) != 0 {
++                    s.menu.look.choosing = Some(step(choice, 1, count));
++                } else if act & CONFIRM != 0 {
++                    s.menu.look.choosing = None;
++                    menu::control_apply_for_look(s, row, choice);
++                } else if act & BACK != 0 {
++                    s.menu.look.choosing = None;
++                }
++            }
++            None => {
++                s.menu.look.choosing = None;
++            }
++        }
++        return true;
++    }
++
++    if act & UP != 0 {
++        s.menu.look.row[tab] = step(at, list.len().saturating_sub(1), list.len());
++    } else if act & DOWN != 0 {
++        s.menu.look.row[tab] = step(at, 1, list.len());
++    } else if act & PREV_PAGE != 0 {
++        s.menu.look.tab = step(tab, tabs.len().saturating_sub(1), tabs.len());
++    } else if act & NEXT_PAGE != 0 {
++        s.menu.look.tab = step(tab, 1, tabs.len());
++    } else if act & CONFIRM != 0 {
++        match list.get(at).copied() {
++            Some(Item::Opt(option)) => {
++                if let Some(var) = s.opts[option].def.env.filter(|_| s.opts[option].env.is_some()) {
++                    s.menu.note = Some(format!("已由环境变量 {var} 固定，无法在此修改。"));
++                } else {
++                    s.menu.look.choosing = Some(index(s.opts[option].wanted));
++                }
++            }
++            Some(Item::Control(index)) => {
++                let row = menu::control_rows()[index];
++                s.menu.look.choosing = menu::control_confirm(s, row);
++            }
++            None => {}
++        }
++    } else if act & BACK != 0 {
++        return false;
++    }
++    true
++}
++
++pub(super) fn show(s: &mut State) -> bool {
++    let view = view(s);
++    if paint(&view, 1920, 1080).is_none() {
++        return false;
++    }
++    overlay::show_painted(std::sync::Arc::new(move |width, height| {
++        paint(&view, width, height)
++    }));
++    true
++}
++
++#[derive(Clone)]
++enum Line {
++    Heading(String),
++    Row {
++        label: String,
++        value: String,
++        values: Vec<String>,
++        pending: bool,
++        dim: bool,
++    },
++}
++
++#[derive(Clone)]
++struct View {
++    tabs: Vec<String>,
++    tab: usize,
++    lines: Vec<Line>,
++    picked: usize,
++    help_title: String,
++    help_text: String,
++    options: Vec<String>,
++    current_option: Option<usize>,
++    notes: Vec<String>,
++    pad: bool,
++}
++
++fn when_text(when: When) -> &'static str {
++    match when {
++        When::Now => "立即生效",
++        When::Reset => "立即生效，游戏会重建渲染资源",
++        When::Start(_) => "下次启动生效",
++    }
++}
++
++fn localize_status(text: String) -> String {
++    if text == "now: borderless fullscreen" {
++        return "当前：无边框全屏".to_owned();
++    }
++    if text == "now: windowed" {
++        return "当前：窗口模式".to_owned();
++    }
++    if text == "Paused while XeSS frame generation uses Intel XeLL." {
++        return "XeSS 帧生成使用 Intel XeLL 时暂停。".to_owned();
++    }
++    if text == "Given to the driver at the title's next frame." {
++        return "将在游戏的下一帧交给驱动。".to_owned();
++    }
++    if text == "The driver refused the mode." {
++        return "驱动拒绝了该模式。".to_owned();
++    }
++    if text == "DLSS answers." {
++        return "由 DLSS 处理。".to_owned();
++    }
++    if text == "FSR answers." {
++        return "由 FSR 处理。".to_owned();
++    }
++    if text == "XeSS answers." {
++        return "由 XeSS 处理。".to_owned();
++    }
++    if let Some(version) = text.strip_suffix(" answers.") {
++        return format!("由 {version} 处理。");
++    }
++    if let Some(why) = text.strip_prefix("Not there: ") {
++        return format!("不可用：{}", why.trim_end_matches('.'));
++    }
++    if let Some(why) = text
++        .strip_prefix("DLSS not there: ")
++        .or_else(|| text.strip_prefix("FSR not there: "))
++        .or_else(|| text.strip_prefix("XeSS not there: "))
++    {
++        return format!("不可用：{}", why.trim_end_matches('.'));
++    }
++    if let Some(note) = text.strip_prefix("Active: HDR10 (paper white ") {
++        if let Some(nits) = note.strip_suffix(" nits).") {
++            return format!("已启用：HDR10（纸白 {nits} 尼特）。");
++        }
++    }
++    if text == "Requested, but Windows HDR is off on this display (running SDR)." {
++        return "已请求 HDR，但此显示器未开启 Windows HDR（当前为 SDR）。".to_owned();
++    }
++    text
++}
++
++fn view(s: &mut State) -> View {
++    let tabs = tabs(s);
++    s.menu.look.row.resize(tabs.len(), 0);
++    s.menu.look.tab = s.menu.look.tab.min(tabs.len().saturating_sub(1));
++    let tab = s.menu.look.tab;
++    let controls = menu::control_rows();
++    let mut lines = Vec::new();
++    let mut row_numbers = Vec::new();
++    let mut options = Vec::new();
++    let mut help_title = String::new();
++    let mut help_text = String::new();
++    let mut current_option = None;
++    let mut notes = Vec::new();
++    let at = s.menu.look.row[tab];
++    let mut picked = 0;
++    let mut row = 0;
++    for section in &tabs[tab].sections {
++        lines.push(Line::Heading(section.title.to_owned()));
++        for item in &section.items {
++            let (label, value, values, pending, dim, about, when) = match *item {
++                Item::Opt(index) => {
++                    let opt = &s.opts[index];
++                    let values = (0..=opt.def.choices.len())
++                        .map(|choice| opt.text(pick(choice)))
++                        .collect::<Vec<_>>();
++                    let when = opt.when(s.live);
++                    let pending = opt.wanted != opt.running && !matches!(when, When::Now | When::Reset);
++                    (
++                        setting_label(opt.def).to_owned(),
++                        opt.text(opt.wanted),
++                        values,
++                        pending,
++                        false,
++                        setting_about(opt.def).to_owned(),
++                        when,
++                    )
++                }
++                Item::Control(index) => {
++                    let row = controls[index];
++                    let (label, value, when, about) = menu::control_row_view(row);
++                    (
++                        label.to_owned(),
++                        value,
++                        Vec::new(),
++                        when == "next start",
++                        false,
++                        about.to_owned(),
++                        if when == "next start" {
++                            When::Start("controls")
++                        } else {
++                            When::Now
++                        },
++                    )
++                }
++            };
++            if row == at {
++                picked = lines.len();
++                help_title = label.clone();
++                help_text = about;
++                options = values.clone();
++                current_option = match *item {
++                    Item::Opt(option) => Some(
++                        s.menu
++                            .look
++                            .choosing
++                            .unwrap_or_else(|| self::index(s.opts[option].wanted)),
++                    ),
++                    Item::Control(_) => None,
++                };
++                notes.push(when_text(when).to_owned());
++                if matches!(item, Item::Opt(_)) {
++                    let status = match item {
++                        Item::Opt(index) => {
++                            localize_status(super::ours_status(s.opts[*index].def.target))
++                        }
++                        Item::Control(_) => String::new(),
++                    };
++                    if !status.is_empty() {
++                        notes.push(status);
++                    }
++                }
++            }
++            lines.push(Line::Row {
++                label,
++                value,
++                values,
++                pending,
++                dim,
++            });
++            row_numbers.push(row);
++            row += 1;
++        }
++    }
++    View {
++        tabs: tabs.iter().map(|tab| tab.name.to_owned()).collect(),
++        tab,
++        lines,
++        picked,
++        help_title,
++        help_text,
++        options,
++        current_option,
++        notes,
++        pad: matches!(
++            crate::modules::gameinput::last_input(),
++            Some(
++                crate::modules::gameinput::LastInput::Pad
++                    | crate::modules::gameinput::LastInput::PlayStationPad
++            )
++        ),
++    }
++}
++
++type Rgb = (u8, u8, u8);
++
++const PLUM_TL: Rgb = (0x6e, 0x4e, 0x76);
++const PLUM_TR: Rgb = (0x92, 0x51, 0x8a);
++const PLUM_BL: Rgb = (0x4d, 0x28, 0x55);
++const PLUM_BR: Rgb = (0x5b, 0x25, 0x65);
++const WHITE: Rgb = (0xff, 0xff, 0xff);
++const IVORY: Rgb = (0xfb, 0xf3, 0xed);
++const LILAC: Rgb = (0xd5, 0xa2, 0xd4);
++const INK: Rgb = (0x24, 0x00, 0x38);
++const PINK: Rgb = (0xfd, 0x74, 0xaf);
++const DIM: Rgb = (0xb8, 0x9c, 0xc0);
++
++fn mix(a: Rgb, b: Rgb, t: f32) -> Rgb {
++    let t = t.clamp(0.0, 1.0);
++    (
++        (f32::from(a.0) + (f32::from(b.0) - f32::from(a.0)) * t).round() as u8,
++        (f32::from(a.1) + (f32::from(b.1) - f32::from(a.1)) * t).round() as u8,
++        (f32::from(a.2) + (f32::from(b.2) - f32::from(a.2)) * t).round() as u8,
++    )
++}
++
++#[derive(Clone, Copy, PartialEq, Eq, Hash)]
++struct Font {
++    face: &'static str,
++    size: i32,
++    weight: i32,
++}
++
++impl Font {
++    fn heading(size: i32) -> Self {
++        Self {
++            face: "Bahnschrift SemiBold Condensed",
++            size,
++            weight: 600,
++        }
++    }
++
++    fn body(size: i32) -> Self {
++        Self {
++            face: "Verdana",
++            size,
++            weight: 400,
++        }
++    }
++}
++
++#[cfg(windows)]
++struct Canvas {
++    width: u32,
++    height: u32,
++    pixels: Vec<[u8; 4]>,
++    dc: windows_sys::Win32::Graphics::Gdi::HDC,
++    bitmap: windows_sys::Win32::Graphics::Gdi::HBITMAP,
++    bits: *mut u8,
++    fonts: Vec<(Font, windows_sys::Win32::Graphics::Gdi::HFONT)>,
++}
++
++#[cfg(not(windows))]
++struct Canvas;
++
++#[cfg(windows)]
++impl Drop for Canvas {
++    fn drop(&mut self) {
++        use windows_sys::Win32::Graphics::Gdi::{DeleteDC, DeleteObject};
++        unsafe {
++            for &(_, font) in &self.fonts {
++                DeleteObject(font);
++            }
++            DeleteObject(self.bitmap);
++            DeleteDC(self.dc);
++        }
++    }
++}
++
++#[cfg(windows)]
++impl Canvas {
++    fn new(width: u32, height: u32, see: u8) -> Option<Self> {
++        use windows_sys::Win32::Graphics::Gdi::*;
++        let dc = unsafe { CreateCompatibleDC(std::ptr::null_mut()) };
++        if dc.is_null() {
++            return None;
++        }
++        let mut info: BITMAPINFO = unsafe { std::mem::zeroed() };
++        info.bmiHeader.biSize = size_of::<BITMAPINFOHEADER>() as u32;
++        info.bmiHeader.biWidth = width as i32;
++        info.bmiHeader.biHeight = -(height as i32);
++        info.bmiHeader.biPlanes = 1;
++        info.bmiHeader.biBitCount = 32;
++        info.bmiHeader.biCompression = BI_RGB;
++        let mut bits = std::ptr::null_mut();
++        let bitmap =
++            unsafe { CreateDIBSection(dc, &info, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0) };
++        if bitmap.is_null() || bits.is_null() {
++            unsafe {
++                DeleteDC(dc);
++            }
++            return None;
++        }
++        unsafe {
++            SelectObject(dc, bitmap);
++            SetBkMode(dc, TRANSPARENT as i32);
++            SetTextColor(dc, 0x00ff_ffff);
++        }
++        let alpha = (255.0 * (1.0 - f32::from(see) / 100.0)).round() as u8;
++        let mut pixels = vec![[0u8; 4]; (width * height) as usize];
++        let (fw, fh) = ((width.max(2) - 1) as f32, (height.max(2) - 1) as f32);
++        for y in 0..height as usize {
++            let t = y as f32 / fh;
++            let (left, right) = (mix(PLUM_TL, PLUM_BL, t), mix(PLUM_TR, PLUM_BR, t));
++            for x in 0..width as usize {
++                let [r, g, b] = {
++                    let (r, g, b) = mix(left, right, x as f32 / fw);
++                    [r, g, b]
++                };
++                pixels[y * width as usize + x] = [r, g, b, alpha];
++            }
++        }
++        Some(Self {
++            width,
++            height,
++            pixels,
++            dc,
++            bitmap: bitmap as _,
++            bits: bits.cast(),
++            fonts: Vec::new(),
++        })
++    }
++
++    fn put(&mut self, x: i32, y: i32, colour: Rgb, alpha: f32) {
++        if x < 0 || y < 0 || x >= self.width as i32 || y >= self.height as i32 || alpha <= 0.0 {
++            return;
++        }
++        let p = &mut self.pixels[(y as u32 * self.width + x as u32) as usize];
++        let a = alpha.clamp(0.0, 1.0);
++        let keep = 1.0 - a;
++        p[0] = (f32::from(colour.0) * a + f32::from(p[0]) * keep).round() as u8;
++        p[1] = (f32::from(colour.1) * a + f32::from(p[1]) * keep).round() as u8;
++        p[2] = (f32::from(colour.2) * a + f32::from(p[2]) * keep).round() as u8;
++        p[3] = (255.0 * a + f32::from(p[3]) * keep).round() as u8;
++    }
++
++    fn rect(&mut self, x0: f32, y0: f32, x1: f32, y1: f32, colour: Rgb, alpha: f32) {
++        let (x0, x1) = (
++            x0.floor().max(0.0) as i32,
++            x1.ceil().min(self.width as f32) as i32,
++        );
++        let (y0, y1) = (
++            y0.floor().max(0.0) as i32,
++            y1.ceil().min(self.height as f32) as i32,
++        );
++        for y in y0..y1 {
++            for x in x0..x1 {
++                self.put(x, y, colour, alpha);
++            }
++        }
++    }
++
++    fn gradient(&mut self, x0: f32, y0: f32, x1: f32, y1: f32, left: Rgb, right: Rgb) {
++        let x0 = x0.floor().max(0.0) as i32;
++        let x1 = x1.ceil().min(self.width as f32) as i32;
++        let y0 = y0.floor().max(0.0) as i32;
++        let y1 = y1.ceil().min(self.height as f32) as i32;
++        let span = (x1 - x0).max(1) as f32;
++        for x in x0..x1 {
++            let colour = mix(left, right, (x - x0) as f32 / span);
++            for y in y0..y1 {
++                self.put(x, y, colour, 1.0);
++            }
++        }
++    }
++
++    fn disc(&mut self, cx: f32, cy: f32, radius: f32, colour: Rgb) {
++        let r2 = radius * radius;
++        for y in (cy - radius).floor().max(0.0) as i32..(cy + radius).ceil().min(self.height as f32) as i32 {
++            for x in (cx - radius).floor().max(0.0) as i32..(cx + radius).ceil().min(self.width as f32) as i32 {
++                let dx = x as f32 + 0.5 - cx;
++                let dy = y as f32 + 0.5 - cy;
++                if dx * dx + dy * dy <= r2 {
++                    self.put(x, y, colour, 1.0);
++                }
++            }
++        }
++    }
++
++    fn font(&mut self, font: Font) -> Option<windows_sys::Win32::Graphics::Gdi::HFONT> {
++        use windows_sys::Win32::Graphics::Gdi::*;
++        if let Some((_, found)) = self.fonts.iter().find(|(key, _)| *key == font) {
++            return Some(*found);
++        }
++        let face = if font
++            .face
++            .starts_with("Bahnschrift")
++        {
++            "Microsoft YaHei UI"
++        } else {
++            font.face
++        };
++        let wide: Vec<u16> = face.encode_utf16().chain([0]).collect();
++        let found = unsafe {
++            CreateFontW(
++                -font.size,
++                0,
++                0,
++                0,
++                font.weight,
++                0,
++                0,
++                0,
++                u32::from(DEFAULT_CHARSET),
++                u32::from(OUT_TT_PRECIS),
++                u32::from(CLIP_DEFAULT_PRECIS),
++                u32::from(ANTIALIASED_QUALITY),
++                u32::from(VARIABLE_PITCH | FF_SWISS),
++                wide.as_ptr(),
++            )
++        };
++        if found.is_null() {
++            return None;
++        }
++        self.fonts.push((font, found));
++        Some(found)
++    }
++
++    fn width(&mut self, text: &str, font: Font) -> f32 {
++        use windows_sys::Win32::Foundation::SIZE;
++        use windows_sys::Win32::Graphics::Gdi::*;
++        let Some(font) = self.font(font) else {
++            return 0.0;
++        };
++        let wide: Vec<u16> = text.encode_utf16().collect();
++        let mut size = SIZE::default();
++        unsafe {
++            SelectObject(self.dc, font);
++            GetTextExtentPoint32W(self.dc, wide.as_ptr(), wide.len() as i32, &mut size);
++        }
++        size.cx.max(0) as f32
++    }
++
++    fn text(&mut self, x: f32, y: f32, text: &str, font: Font, colour: Rgb) {
++        use windows_sys::Win32::Graphics::Gdi::*;
++        let Some(selected) = self.font(font) else {
++            return;
++        };
++        let width = self.width(text, font).ceil() as u32;
++        let height = (font.size * 2).max(32) as u32;
++        let x0 = x.floor().max(0.0) as u32;
++        let y0 = y.floor().max(0.0) as u32;
++        let x1 = (x0 + width + 8).min(self.width);
++        let y1 = (y0 + height).min(self.height);
++        if x1 <= x0 || y1 <= y0 {
++            return;
++        }
++        for row in y0..y1 {
++            let at = ((row * self.width + x0) * 4) as usize;
++            unsafe {
++                std::ptr::write_bytes(self.bits.add(at), 0, ((x1 - x0) * 4) as usize);
++            }
++        }
++        let wide: Vec<u16> = text.encode_utf16().collect();
++        unsafe {
++            SelectObject(self.dc, selected);
++            TextOutW(self.dc, x0 as i32, y0 as i32, wide.as_ptr(), wide.len() as i32);
++            GdiFlush();
++        }
++        for row in y0..y1 {
++            for column in x0..x1 {
++                let mask = ((row * self.width + column) * 4) as usize;
++                let alpha = unsafe { *self.bits.add(mask) }
++                    .max(unsafe { *self.bits.add(mask + 1) })
++                    .max(unsafe { *self.bits.add(mask + 2) });
++                if alpha > 0 {
++                    self.put(
++                        column as i32,
++                        row as i32,
++                        colour,
++                        f32::from(alpha) / 255.0,
++                    );
++                }
++            }
++        }
++    }
++
++    fn fitted(&mut self, text: &str, font: Font, room: f32) -> String {
++        if self.width(text, font) <= room {
++            return text.to_owned();
++        }
++        let suffix = "...";
++        let mut result = String::new();
++        for character in text.chars() {
++            let mut next = result.clone();
++            next.push(character);
++            if self.width(&(next.clone() + suffix), font) > room {
++                break;
++            }
++            result = next;
++        }
++        result + suffix
++    }
++
++    fn wrap(&mut self, text: &str, font: Font, room: f32) -> Vec<String> {
++        let mut lines = vec![String::new()];
++        let mut width = 0.0;
++        for character in text.chars() {
++            let piece = character.to_string();
++            let cells = self.width(&piece, font);
++            if width > 0.0 && width + cells > room {
++                lines.push(String::new());
++                width = 0.0;
++            }
++            if let Some(line) = lines.last_mut() {
++                line.push(character);
++            }
++            width += cells;
++        }
++        lines
++    }
++
++    fn finish(&mut self) -> Vec<[u8; 4]> {
++        std::mem::take(&mut self.pixels)
++    }
++}
++
++#[cfg(not(windows))]
++impl Canvas {
++    fn new(_width: u32, _height: u32, _see: u8) -> Option<Self> {
++        None
++    }
++}
++
++#[cfg(windows)]
++fn paint(view: &View, width: u32, height: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
++    let mut canvas = Canvas::new(width, height, 20)?;
++    let k = (width as f32 / 1920.0).min(height as f32 / 1080.0);
++    let ox = (width as f32 - 1920.0 * k) / 2.0;
++    let oy = (height as f32 - 1080.0 * k) / 2.0;
++    let x = |value: f32| ox + value * k;
++    let y = |value: f32| oy + value * k;
++    let s = |value: f32| value * k;
++    let title = Font::heading((37.0 * k).round().max(12.0) as i32);
++    let heading = Font::heading((35.0 * k).round().max(12.0) as i32);
++    let body = Font::body((24.0 * k).round().max(10.0) as i32);
++    let small = Font::body((20.0 * k).round().max(9.0) as i32);
++
++    canvas.text(x(33.0), y(25.0), "VODKA 设置", title, WHITE);
++    let tab_y0 = y(77.0);
++    let tab_y1 = y(112.0);
++    let tab_height = tab_y1 - tab_y0;
++    let slant = s(6.0);
++    let mut tab_x = x(76.0);
++    for (index, name) in view.tabs.iter().enumerate() {
++        let text_width = canvas.width(name, body);
++        let tab_width = text_width + s(30.0);
++        let active = index == view.tab;
++        let left = tab_x;
++        let right = tab_x + tab_width;
++        for row in tab_y0.floor() as i32..tab_y1.ceil() as i32 {
++            let t = (row as f32 - tab_y0) / tab_height.max(1.0);
++            let off = slant * (t - 0.5);
++            canvas.rect(
++                left - off,
++                row as f32,
++                right - off,
++                row as f32 + 1.0,
++                WHITE,
++                if active { 1.0 } else { 0.16 },
++            );
++        }
++        canvas.text(
++            left + s(15.0),
++            tab_y0 + s(7.0),
++            name,
++            body,
++            if active { INK } else { WHITE },
++        );
++        tab_x += tab_width + s(6.0);
++    }
++
++    let list_x0 = x(33.0);
++    let list_x1 = x(970.0);
++    let mut row_y = y(170.0);
++    let bottom = y(955.0);
++    let mut bounds = Vec::new();
++    for line in &view.lines {
++        let row_height = match line {
++            Line::Heading(_) => s(58.0),
++            Line::Row { .. } => s(52.0),
++        };
++        bounds.push((row_y, row_y + row_height));
++        row_y += row_height;
++    }
++    let selected_top = bounds.get(view.picked).map_or(y(170.0), |b| b.0);
++    let selected_bottom = bounds.get(view.picked).map_or(y(222.0), |b| b.1);
++    let mut scroll = 0.0;
++    if selected_bottom > bottom {
++        scroll = selected_bottom - bottom;
++    } else if selected_top < y(170.0) {
++        scroll = selected_top - y(170.0);
++    }
++    let row_count = view
++        .lines
++        .iter()
++        .filter(|line| matches!(line, Line::Row { .. }))
++        .count();
++    let selected_row_number = view.lines[..=view.picked]
++        .iter()
++        .filter(|line| matches!(line, Line::Row { .. }))
++        .count();
++    for (index, line) in view.lines.iter().enumerate() {
++        let (top, end) = bounds[index];
++        let top = top - scroll;
++        let end = end - scroll;
++        if end < y(170.0) || top > bottom {
++            continue;
++        }
++        match line {
++            Line::Heading(title) => {
++                canvas.text(x(33.0), top + s(14.0), title, heading, WHITE);
++            }
++            Line::Row {
++                label,
++                value,
++                values,
++                pending,
++                dim,
++            } => {
++                let picked = index == view.picked;
++                if picked {
++                    canvas.gradient(
++                        list_x0,
++                        top + s(2.0),
++                        list_x1,
++                        end - s(2.0),
++                        IVORY,
++                        LILAC,
++                    );
++                } else {
++                    canvas.rect(
++                        list_x0,
++                        end,
++                        list_x1,
++                        end + s(1.0),
++                        WHITE,
++                        0.18,
++                    );
++                }
++                let ink = if picked { INK } else if *dim { DIM } else { WHITE };
++                if *pending {
++                    canvas.disc(x(43.0), (top + end) / 2.0, s(3.5), PINK);
++                }
++                let label = canvas.fitted(label, body, s(520.0));
++                canvas.text(x(55.0), top + s(12.0), &label, body, ink);
++                let shown = canvas.fitted(value, body, s(310.0));
++                let table = if values.len() > 1 {
++                    format!("‹  {shown}  ›")
++                } else {
++                    shown
++                };
++                let shown_width = canvas.width(&table, body);
++                canvas.text(x(925.0) - shown_width, top + s(12.0), &table, body, ink);
++            }
++        }
++    }
++    let count = format!("{selected_row_number}  /  {row_count}");
++    canvas.text(x(33.0), y(975.0), &count, small, DIM);
++
++    let help_x = x(1182.0);
++    let help_room = s(687.0);
++    canvas.text(help_x, y(184.0), &view.help_title, heading, WHITE);
++    canvas.rect(
++        help_x,
++        y(222.0),
++        x(1869.0),
++        y(224.0),
++        PINK,
++        0.9,
++    );
++    let mut help_y = y(252.0);
++    for line in canvas.wrap(&view.help_text, body, help_room) {
++        if help_y > y(860.0) {
++            break;
++        }
++        canvas.text(help_x, help_y, &line, body, WHITE);
++        help_y += s(36.0);
++    }
++    if !view.notes.is_empty() {
++        help_y += s(12.0);
++        for note in &view.notes {
++            for line in canvas.wrap(note, small, help_room) {
++                if help_y > y(900.0) {
++                    break;
++                }
++                canvas.text(help_x, help_y, &line, small, PINK);
++                help_y += s(30.0);
++            }
++        }
++    }
++    if view.options.len() > 1 {
++        help_y += s(20.0);
++        canvas.text(help_x, help_y, "可选值", body, WHITE);
++        help_y += s(40.0);
++        for (index, option) in view.options.iter().enumerate() {
++            if help_y > y(925.0) {
++                break;
++            }
++            let current = view.current_option == Some(index);
++            if current {
++                canvas.rect(help_x, help_y - s(8.0), x(1869.0), help_y + s(24.0), WHITE, 0.18);
++                canvas.rect(help_x, help_y - s(8.0), help_x + s(6.0), help_y + s(24.0), PINK, 0.9);
++            }
++            canvas.text(help_x + s(22.0), help_y, option, body, if current { IVORY } else { WHITE });
++            help_y += s(36.0);
++        }
++    }
++
++    let foot_y = y(1028.0);
++    let buttons: &[&str] = if view.pad {
++        &["LB / RB  切页", "A  选择", "B  返回"]
++    } else {
++        &["Q / E  切页", "Enter  修改", "Esc  返回", "F10  隐藏"]
++    };
++    let mut right = x(1884.0);
++    for word in buttons.iter().rev() {
++        let width = canvas.width(word, small) + s(24.0);
++        canvas.rect(
++            right - width,
++            foot_y,
++            right,
++            foot_y + s(34.0),
++            WHITE,
++            0.12,
++        );
++        canvas.text(right - width + s(12.0), foot_y + s(6.0), word, small, WHITE);
++        right -= width + s(22.0);
++    }
++
++    let pixels = canvas.finish();
++    Some((width, height, pixels))
++}
++
++#[cfg(not(windows))]
++fn paint(_view: &View, _width: u32, _height: u32) -> Option<(u32, u32, Vec<[u8; 4]>)> {
++    None
++}
++
++#[cfg(test)]
++mod tests {
++    use std::collections::HashMap;
++
++    use larp_game::settings::{SETTINGS, When};
++
++    use super::super::{Opt, State, file};
++    use super::super::menu::{BACK, CONFIRM, DOWN, NEXT_PAGE, PREV_PAGE, RIGHT};
++    use super::{Item, Line, View, act_on, localize_status, paint, show, tabs, view};
++
++    fn state() -> State {
++        State {
++            path: Default::default(),
++            file: file::File::parse(""),
++            opts: SETTINGS
++                .iter()
++                .map(|def| Opt {
++                    def,
++                    wanted: None,
++                    running: None,
++                    queued: None,
++                    title: None,
++                    env: None,
++                })
++                .collect(),
++            menu: Default::default(),
++            manager: None,
++            live: false,
++            applied: false,
++        }
++    }
++
++    fn sample_view() -> View {
++        View {
++            tabs: ["显示", "性能", "超分", "控制", "未测试"]
++                .map(str::to_owned)
++                .to_vec(),
++            tab: 0,
++            lines: vec![
++                Line::Heading("输出".to_owned()),
++                Line::Row {
++                    label: "窗口模式".to_owned(),
++                    value: "无边框".to_owned(),
++                    values: vec!["默认（无边框）".to_owned(), "无边框".to_owned()],
++                    pending: false,
++                    dim: false,
++                },
++                Line::Row {
++                    label: "热浪扭曲".to_owned(),
++                    value: "默认（开）".to_owned(),
++                    values: vec!["默认（开）".to_owned(), "开".to_owned(), "关".to_owned()],
++                    pending: true,
++                    dim: false,
++                },
++            ],
++            picked: 2,
++            help_title: "热浪扭曲".to_owned(),
++            help_text: "实验性功能。关闭后跳过热浪画面扭曲，同时保留天空和大气效果。".to_owned(),
++            options: vec!["默认（开）".to_owned(), "开".to_owned(), "关".to_owned()],
++            current_option: Some(2),
++            notes: vec!["下次启动生效".to_owned()],
++            pad: false,
++        }
++    }
++
++    #[test]
++    fn larpcity_tabs_have_the_five_chinese_pages() {
++        let tabs = tabs(&state());
++        assert_eq!(
++            tabs.iter().map(|tab| tab.name).collect::<Vec<_>>(),
++            ["显示", "性能", "超分", "控制", "未测试"]
++        );
++    }
++
++    #[test]
++    fn larpcity_tabs_place_every_current_option_once() {
++        let state = state();
++        let mut seen = HashMap::new();
++        for item in tabs(&state)
++            .iter()
++            .flat_map(|tab| &tab.sections)
++            .flat_map(|section| &section.items)
++        {
++            if let Item::Opt(index) = *item {
++                *seen.entry(state.opts[index].def.key).or_insert(0) += 1;
++            }
++        }
++        for (index, opt) in state.opts.iter().enumerate() {
++            if opt.def.at_launch() || matches!(opt.def.when, When::Start(_)) && opt.def.key == "resolution" {
++                continue;
++            }
++            assert_eq!(
++                seen.get(opt.def.key),
++                Some(&1),
++                "{} ({index}) must appear exactly once",
++                opt.def.key
++            );
++        }
++    }
++
++    #[test]
++    fn larpcity_menu_moves_rows_and_tabs() {
++        let mut state = state();
++        assert!(act_on(&mut state, DOWN));
++        assert_eq!(state.menu.look.tab, 0);
++        assert_eq!(state.menu.look.row[0], 1);
++        assert!(act_on(&mut state, NEXT_PAGE));
++        assert_eq!(state.menu.look.tab, 1);
++        assert!(act_on(&mut state, PREV_PAGE));
++        assert_eq!(state.menu.look.tab, 0);
++        assert!(!act_on(&mut state, BACK));
++    }
++
++    #[test]
++    fn larpcity_highlights_the_actual_current_option() {
++        let mut state = state();
++        let index = state
++            .opts
++            .iter()
++            .position(|opt| opt.def.key == "display_mode")
++            .expect("display mode");
++        state.opts[index].wanted = Some(1);
++
++        assert_eq!(view(&mut state).current_option, Some(2));
++
++        state.menu.look.choosing = Some(0);
++        assert_eq!(view(&mut state).current_option, Some(0));
++    }
++
++    #[test]
++    fn larpcity_menu_edits_a_choice_through_the_existing_file_writer() {
++        let mut state = state();
++        assert!(act_on(&mut state, CONFIRM));
++        assert_eq!(state.menu.look.choosing, Some(0));
++        assert!(act_on(&mut state, RIGHT));
++        assert!(act_on(&mut state, RIGHT));
++        assert_eq!(state.menu.look.choosing, Some(2));
++        assert!(act_on(&mut state, CONFIRM));
++        assert_eq!(state.menu.look.choosing, None);
++        assert!(state.file.text().contains("display_mode = windowed"));
++    }
++
++    #[test]
++    fn larpcity_controls_open_and_apply_existing_control_choices() {
++        let mut state = state();
++        assert!(act_on(&mut state, NEXT_PAGE));
++        assert!(act_on(&mut state, NEXT_PAGE));
++        assert!(act_on(&mut state, NEXT_PAGE));
++        assert_eq!(state.menu.look.tab, 3);
++        assert!(act_on(&mut state, CONFIRM));
++        assert!(state.menu.look.choosing.is_some());
++        assert!(act_on(&mut state, RIGHT));
++        assert!(act_on(&mut state, CONFIRM));
++        assert_eq!(state.menu.look.choosing, None);
++        assert!(state.menu.note.is_some());
++    }
++
++    #[test]
++    fn larpcity_status_lines_are_localized() {
++        assert_eq!(
++            localize_status("XeSS 2.0.2 answers.".to_owned()),
++            "由 XeSS 2.0.2 处理。"
++        );
++        assert_eq!(
++            localize_status("now: borderless fullscreen".to_owned()),
++            "当前：无边框全屏"
++        );
++        assert_eq!(
++            localize_status("Paused while XeSS frame generation uses Intel XeLL.".to_owned()),
++            "XeSS 帧生成使用 Intel XeLL 时暂停。"
++        );
++    }
++
++    #[test]
++    fn larpcity_paint_keeps_size_and_see_through_background() {
++        let view = sample_view();
++        let (width, height, pixels) = paint(&view, 1920, 1080).expect("painted");
++        assert_eq!((width, height), (1920, 1080));
++        assert_eq!(pixels.len(), 1920 * 1080);
++        assert_eq!(pixels[0][3], 204);
++        assert!(pixels.iter().any(|pixel| pixel[3] == 255));
++    }
++
++    #[test]
++    fn larpcity_paint_handles_2560_by_1600() {
++        let view = sample_view();
++        let (width, height, pixels) = paint(&view, 2560, 1600).expect("painted");
++        assert_eq!((width, height), (2560, 1600));
++        assert_eq!(pixels.len(), 2560 * 1600);
++        assert!(pixels.iter().any(|pixel| pixel[0..3] != pixels[0][0..3]));
++    }
++
++    #[test]
++    fn larpcity_chinese_text_fits_and_wraps_by_real_width() {
++        let mut canvas = super::Canvas::new(900, 240, 20).expect("canvas");
++        let font = super::Font::body(24);
++        let fitted = canvas.fitted(
++            "实验性功能。关闭后跳过热浪画面扭曲，同时保留天空和大气效果。",
++            font,
++            260.0,
++        );
++        assert!(canvas.width(&fitted, font) <= 260.0);
++        let lines = canvas.wrap(
++            "实验性功能。关闭后跳过热浪画面扭曲，同时保留天空和大气效果。",
++            font,
++            300.0,
++        );
++        assert!(lines.len() > 1);
++        assert!(lines.iter().all(|line| canvas.width(line, font) <= 300.0));
++    }
++
++    #[test]
++    fn larpcity_show_publishes_a_painted_menu() {
++        let mut state = state();
++        assert!(show(&mut state));
++        larp_gpu::overlay::hide();
++    }
++
++    #[test]
++    fn writes_larpcity_menu_previews_when_requested() {
++        let Some(dir) = std::env::var_os("LARP_MENU_PREVIEW_DIR") else {
++            return;
++        };
++        std::fs::create_dir_all(&dir).unwrap();
++        let root = std::path::Path::new(&dir);
++
++        let settings = sample_view();
++        write_bmp(
++            &root.join("settings-1920x1080.bmp"),
++            paint(&settings, 1920, 1080).unwrap(),
++        );
++        write_bmp(
++            &root.join("settings-2560x1600.bmp"),
++            paint(&settings, 2560, 1600).unwrap(),
++        );
++
++        let mut upscaling = sample_view();
++        upscaling.tab = 2;
++        upscaling.help_title = "帧生成器".to_owned();
++        upscaling.help_text =
++            "选择在原始帧之间生成画面的技术：NVIDIA DLSS、AMD FSR 或 Intel XeSS。"
++                .to_owned();
++        upscaling.options = vec!["DLSS".to_owned(), "FSR".to_owned(), "XeSS".to_owned()];
++        upscaling.notes = vec!["由 XeSS 处理".to_owned()];
++        write_bmp(
++            &root.join("upscaling-2560x1600.bmp"),
++            paint(&upscaling, 2560, 1600).unwrap(),
++        );
++
++        let mut controls = sample_view();
++        controls.tab = 3;
++        controls.help_title = "滚轮切换武器".to_owned();
++        controls.help_text =
++            "步行时滚轮切换武器，武器轮盘中切换物品；地图缩放和菜单不受影响。".to_owned();
++        controls.options.clear();
++        write_bmp(
++            &root.join("controls-2560x1600.bmp"),
++            paint(&controls, 2560, 1600).unwrap(),
++        );
++    }
++
++    fn write_bmp(path: &std::path::Path, (width, height, pixels): (u32, u32, Vec<[u8; 4]>)) {
++        use std::io::Write;
++        let row = (width * 3).next_multiple_of(4) as usize;
++        let size = row * height as usize;
++        let mut file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
++        file.write_all(b"BM").unwrap();
++        file.write_all(&(54 + size as u32).to_le_bytes()).unwrap();
++        file.write_all(&[0; 4]).unwrap();
++        file.write_all(&54u32.to_le_bytes()).unwrap();
++        file.write_all(&40u32.to_le_bytes()).unwrap();
++        file.write_all(&(width as i32).to_le_bytes()).unwrap();
++        file.write_all(&(height as i32).to_le_bytes()).unwrap();
++        file.write_all(&1u16.to_le_bytes()).unwrap();
++        file.write_all(&24u16.to_le_bytes()).unwrap();
++        file.write_all(&[0; 24]).unwrap();
++        for y in (0..height as usize).rev() {
++            for x in 0..width as usize {
++                let [r, g, b, _] = pixels[y * width as usize + x];
++                file.write_all(&[b, g, r]).unwrap();
++            }
++            file.write_all(&vec![0; row - width as usize * 3]).unwrap();
++        }
++    }
++}
 diff --git a/crates/larp-hle/src/settings/menu.rs b/crates/larp-hle/src/settings/menu.rs
-index 8c43640..0cc8c07 100644
+index 8c436406da005c51a68390c2f6e27347c82b6323..7647605fe4593d6104d8f1dfe764f69b775d0868 100644
 --- a/crates/larp-hle/src/settings/menu.rs
 +++ b/crates/larp-hle/src/settings/menu.rs
 @@ -7,13 +7,13 @@
@@ -937,7 +4072,38 @@ index 8c43640..0cc8c07 100644
  
  /// The menu's actions, as bits of what is held.
  pub const UP: u32 = 1;
-@@ -210,25 +210,27 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
+@@ -56,7 +56,7 @@ const AIM_SENS_STEPS: &[f32] = &[
+ const STICK_SENS_STEPS: &[f32] = &[0.045, 0.075, 0.100, 0.135, 0.175, 0.220, 0.280, 0.350];
+ 
+ #[derive(Clone, Copy, Debug)]
+-enum ControlRow {
++pub(super) enum ControlRow {
+     AimSensitivity,
+     StickSensitivity,
+     InvertY,
+@@ -70,7 +70,7 @@ enum ControlRow {
+     ResetDefaults,
+ }
+ 
+-fn control_rows() -> Vec<ControlRow> {
++pub(super) fn control_rows() -> Vec<ControlRow> {
+     let mut rows = vec![
+         ControlRow::AimSensitivity,
+         ControlRow::StickSensitivity,
+@@ -125,7 +125,11 @@ pub(super) struct Menu {
+     /// Closed, and the title gets nothing until all is let go.
+     swallow: bool,
+     /// A line for the next panel (status / feedback note).
+-    note: Option<String>,
++    pub(super) note: Option<String>,
++    /// Where the cursor is in the LarpCity-style fullscreen look.
++    pub(super) look: super::look::Place,
++    /// Whether the current panel is the LarpCity-style painted menu.
++    pub(super) look_active: bool,
+ }
+ 
+ /// The options of settings page `page`, by index into the state's: not one given
+@@ -210,25 +214,27 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
              s.menu.rebind_swallow = true;
              let meta = mnk::CONTROLS[rb.control_idx];
              if vk == 0x1B /* Esc */ {
@@ -972,7 +4138,60 @@ index 8c43640..0cc8c07 100644
                  });
              }
              show(s);
-@@ -360,26 +362,30 @@ fn control_choice_text(row: ControlRow, idx: usize) -> String {
+@@ -305,6 +311,7 @@ fn close(s: &mut State) {
+     s.menu.repeat = None;
+     s.menu.note = None;
+     s.menu.swallow = true;
++    s.menu.look_active = false;
+     overlay::hide();
+ }
+ 
+@@ -323,6 +330,44 @@ fn control_choice_count(row: ControlRow) -> usize {
+     }
+ }
+ 
++pub(super) fn control_confirm(s: &mut State, row: ControlRow) -> Option<usize> {
++    if !mnk::enabled() {
++        s.menu.note =
++            Some("鼠标键盘未启用（请检查 Enabled=1 或 bindings.ini 格式）。".to_owned());
++        return None;
++    }
++    match row {
++        ControlRow::Bind(index) => {
++            s.menu.rebind = Some(Rebind {
++                control_idx: index,
++                wait_release: true,
++            });
++            None
++        }
++        ControlRow::ResetDefaults => {
++            s.menu.note = Some(match mnk::reset_defaults() {
++                Ok(path) => format!(
++                    "已恢复默认控制（{}）。",
++                    path.file_name()
++                        .and_then(|name| name.to_str())
++                        .unwrap_or("bindings.ini")
++                ),
++                Err(error) => format!("无法重置 bindings.ini（{error}）。"),
++            });
++            None
++        }
++        _ => Some(control_current_idx(row)),
++    }
++}
++
++pub(super) fn control_choice_count_for_look(row: ControlRow) -> usize {
++    control_choice_count(row)
++}
++
++pub(super) fn control_apply_for_look(s: &mut State, row: ControlRow, index: usize) {
++    apply_control_choice(s, row, index);
++}
++
+ fn control_current_idx(row: ControlRow) -> usize {
+     match row {
+         ControlRow::AimSensitivity => nearest_idx(AIM_SENS_STEPS, mnk::aim_sensitivity()),
+@@ -360,26 +405,30 @@ fn control_choice_text(row: ControlRow, idx: usize) -> String {
          | ControlRow::KeyboardDriving
          | ControlRow::NativeActions
          | ControlRow::WheelWeaponSwitch => {
@@ -1019,7 +4238,7 @@ index 8c43640..0cc8c07 100644
          ControlRow::Bind(_) | ControlRow::ResetDefaults => String::new(),
      }
  }
-@@ -394,27 +400,33 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
+@@ -394,27 +443,33 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
      let res = match row {
          ControlRow::AimSensitivity => {
              let v = AIM_SENS_STEPS[idx.min(AIM_SENS_STEPS.len() - 1)];
@@ -1058,7 +4277,7 @@ index 8c43640..0cc8c07 100644
              })
          }
          ControlRow::VehicleAutoCenter => {
-@@ -424,20 +436,20 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
+@@ -424,20 +479,20 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
                  _ => AutoCenterMode::On,
              };
              mnk::set_vehicle_auto_center_mode(mode)
@@ -1083,7 +4302,7 @@ index 8c43640..0cc8c07 100644
                      file_label(&p)
                  )
              })
-@@ -445,14 +457,18 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
+@@ -445,14 +500,18 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
          ControlRow::PromptStyle => {
              let mode = mnk::PromptMode::ALL.get(idx).copied().unwrap_or_default();
              mnk::set_prompt_mode(mode).map(|p| {
@@ -1104,7 +4323,7 @@ index 8c43640..0cc8c07 100644
      });
  }
  
-@@ -487,7 +503,9 @@ fn act_on_controls(s: &mut State, act: u32) {
+@@ -487,7 +546,9 @@ fn act_on_controls(s: &mut State, act: u32) {
          s.menu.page = (s.menu.page + 1) % PAGE_COUNT;
      } else if act & CONFIRM != 0 {
          if !mnk::enabled() {
@@ -1115,7 +4334,7 @@ index 8c43640..0cc8c07 100644
              return;
          }
          match row {
-@@ -498,10 +516,10 @@ fn act_on_controls(s: &mut State, act: u32) {
+@@ -498,10 +559,10 @@ fn act_on_controls(s: &mut State, act: u32) {
              ControlRow::ResetDefaults => {
                  s.menu.note = Some(match mnk::reset_defaults() {
                      Ok(p) => format!(
@@ -1128,7 +4347,24 @@ index 8c43640..0cc8c07 100644
                  });
              }
              _ => s.menu.edit = Some(control_current_idx(row)),
-@@ -560,7 +578,7 @@ fn act_on(s: &mut State, act: u32) {
+@@ -522,6 +583,16 @@ fn act_on_controls(s: &mut State, act: u32) {
+ }
+ 
+ fn act_on(s: &mut State, act: u32) {
++    if s.menu.look_active {
++        if !super::look::act_on(s, act) {
++            close(s);
++        }
++        return;
++    }
++    classic_act_on(s, act);
++}
++
++fn classic_act_on(s: &mut State, act: u32) {
+     let page = s.menu.page;
+     if page == CONTROLS_PAGE {
+         act_on_controls(s, act);
+@@ -560,7 +631,7 @@ fn act_on(s: &mut State, act: u32) {
          match s.opts[o].def.env.filter(|_| s.opts[o].env.is_some()) {
              Some(var) => {
                  s.menu.note = Some(format!(
@@ -1137,7 +4373,16 @@ index 8c43640..0cc8c07 100644
                  ))
              }
              None => s.menu.edit = Some(index(s.opts[o].wanted)),
-@@ -619,15 +637,31 @@ fn change(s: &mut State, o: usize, to: Pick) {
+@@ -581,7 +652,7 @@ fn act_on(s: &mut State, act: u32) {
+ 
+ /// The file's value of option `o` becomes `to`: written to the file at
+ /// once, and given to the title at once or at the next start.
+-fn change(s: &mut State, o: usize, to: Pick) {
++pub(super) fn change(s: &mut State, o: usize, to: Pick) {
+     let opt = &mut s.opts[o];
+     if opt.wanted == to {
+         return;
+@@ -619,15 +690,31 @@ fn change(s: &mut State, o: usize, to: Pick) {
  
  fn wrap(text: &str, width: usize) -> Vec<String> {
      let mut lines = vec![String::new()];
@@ -1175,7 +4420,7 @@ index 8c43640..0cc8c07 100644
          }
      }
      lines
-@@ -647,23 +681,48 @@ fn rule() -> Row {
+@@ -647,103 +734,223 @@ fn rule() -> Row {
  
  fn when_text(when: When) -> (&'static str, Tone) {
      match when {
@@ -1193,9 +4438,9 @@ index 8c43640..0cc8c07 100644
 +        When::Now => "立即生效。".to_owned(),
 +        When::Reset => "立即生效：游戏会重建渲染器资源。".to_owned(),
 +        When::Start(_) => "下次启动游戏时生效。".to_owned(),
-+    }
-+}
-+
+     }
+ }
+ 
 +fn tail_for_columns(text: &str, width: usize) -> String {
 +    if overlay::text_columns(text) <= width {
 +        return text.to_owned();
@@ -1209,10 +4454,10 @@ index 8c43640..0cc8c07 100644
 +        }
 +        tail.insert(0, c);
 +        used += cells;
-     }
++    }
 +    format!("...{tail}")
- }
- 
++}
++
  fn title_bar(page: usize) -> Row {
 -    let mut title = vec![span(1, "Settings", Tone::Heading)];
 -    let mut column = 42;
@@ -1231,8 +4476,11 @@ index 8c43640..0cc8c07 100644
          title.push(span(column, text, tone));
          column += width;
      }
-@@ -673,77 +732,172 @@ fn title_bar(page: usize) -> Row {
- fn control_row_view(r: ControlRow) -> (&'static str, String, &'static str, &'static str) {
+     row(Band::Title, title)
+ }
+ 
+-fn control_row_view(r: ControlRow) -> (&'static str, String, &'static str, &'static str) {
++pub(super) fn control_row_view(r: ControlRow) -> (&'static str, String, &'static str, &'static str) {
      match r {
          ControlRow::AimSensitivity => (
 -            "Aim sensitivity",
@@ -1435,7 +4683,7 @@ index 8c43640..0cc8c07 100644
  fn show_controls(s: &State) {
      let list = control_rows();
      let at = s.menu.cursor[CONTROLS_PAGE].min(list.len().saturating_sub(1));
-@@ -753,7 +907,7 @@ fn show_controls(s: &State) {
+@@ -753,7 +960,7 @@ fn show_controls(s: &State) {
      rows.push(row(
          Band::Plain,
          vec![
@@ -1444,7 +4692,7 @@ index 8c43640..0cc8c07 100644
              span(WHEN_AT + 6, format!("{}/{}", at + 1, list.len()), Tone::Dim),
          ],
      ));
-@@ -774,14 +928,34 @@ fn show_controls(s: &State) {
+@@ -774,14 +981,34 @@ fn show_controls(s: &State) {
          };
          let mut spans = vec![span(LABEL_AT, label, label_tone)];
          if selected && s.menu.rebind.is_some() {
@@ -1483,7 +4731,7 @@ index 8c43640..0cc8c07 100644
          }
          rows.push(row(if selected { Band::Selected } else { Band::Plain }, spans));
      }
-@@ -795,11 +969,14 @@ fn show_controls(s: &State) {
+@@ -795,11 +1022,14 @@ fn show_controls(s: &State) {
      }
  
      let effect_text = if s.menu.rebind.is_some() {
@@ -1501,7 +4749,7 @@ index 8c43640..0cc8c07 100644
      };
      let mut effect = wrap(&effect_text, (COLUMNS - 2) as usize);
      effect.resize(EFFECT_ROWS, String::new());
-@@ -811,31 +988,19 @@ fn show_controls(s: &State) {
+@@ -811,38 +1041,37 @@ fn show_controls(s: &State) {
      }
  
      let status = s.menu.note.clone().unwrap_or_else(|| match mnk::bindings_path() {
@@ -1539,7 +4787,26 @@ index 8c43640..0cc8c07 100644
      };
      rows.push(row(Band::Plain, vec![span(1, hints, Tone::Dim)]));
      overlay::show(Panel { columns: COLUMNS, rows });
-@@ -854,8 +1019,8 @@ fn show(s: &State) {
+ }
+ 
+ /// The panel for the menu as it stands, shown from the next present.
+-fn show(s: &State) {
++fn show(s: &mut State) {
++    show_with_new_look(s, true);
++}
++
++fn show_with_new_look(s: &mut State, try_new: bool) {
++    s.menu.look_active = try_new && super::look::show(s);
++    if !s.menu.look_active {
++        classic_show(s);
++    }
++}
++
++fn classic_show(s: &State) {
+     let page = s.menu.page;
+     if page == CONTROLS_PAGE {
+         show_controls(s);
+@@ -854,8 +1083,8 @@ fn show(s: &State) {
      let mut rows = Vec::new();
      rows.push(title_bar(page));
      let about_page = match PAGES[page] {
@@ -1550,7 +4817,7 @@ index 8c43640..0cc8c07 100644
      };
      rows.push(row(
          Band::Plain,
-@@ -873,11 +1038,11 @@ fn show(s: &State) {
+@@ -873,11 +1102,11 @@ fn show(s: &State) {
          let opt = &s.opts[o];
          let selected = top + slot == at;
          let label_tone = if selected { Tone::Heading } else { Tone::Text };
@@ -1564,7 +4831,7 @@ index 8c43640..0cc8c07 100644
              }
              (None, Some(e)) => {
                  spans.push(span(
-@@ -905,7 +1070,8 @@ fn show(s: &State) {
+@@ -905,7 +1134,8 @@ fn show(s: &State) {
      }
      rows.push(rule());
      let selected = list.get(at).map(|&o| &s.opts[o]);
@@ -1574,7 +4841,7 @@ index 8c43640..0cc8c07 100644
      about.resize(ABOUT_ROWS, String::new());
      for line in about.into_iter().take(ABOUT_ROWS) {
          rows.push(row(Band::Plain, vec![span(1, line, Tone::Text)]));
-@@ -913,7 +1079,7 @@ fn show(s: &State) {
+@@ -913,7 +1143,7 @@ fn show(s: &State) {
      let (effect, effect_tone, state_line) = match selected {
          Some(o) => match (&o.env, o.def.env) {
              (Some((text, _)), Some(var)) => (
@@ -1583,7 +4850,7 @@ index 8c43640..0cc8c07 100644
                  Tone::Fixed,
                  String::new(),
              ),
-@@ -925,11 +1091,11 @@ fn show(s: &State) {
+@@ -925,11 +1155,11 @@ fn show(s: &State) {
                      Tone::Later
                  };
                  let running = if o.wanted != o.running && !matches!(when, When::Now | When::Reset) {
@@ -1597,7 +4864,7 @@ index 8c43640..0cc8c07 100644
              }
          },
          None => (String::new(), Tone::Dim, String::new()),
-@@ -947,16 +1113,16 @@ fn show(s: &State) {
+@@ -947,16 +1177,16 @@ fn show(s: &State) {
              Band::Plain,
              vec![span(
                  1,
@@ -1617,10 +4884,50 @@ index 8c43640..0cc8c07 100644
      };
      rows.push(row(Band::Plain, vec![span(1, hints, Tone::Dim)]));
      overlay::show(Panel {
-@@ -969,6 +1135,15 @@ fn show(s: &State) {
+@@ -968,6 +1198,54 @@ fn show(s: &State) {
+ #[cfg(test)]
  mod tests {
      use super::*;
- 
++    use crate::settings::{Opt, file};
++
++    fn chrome_state() -> State {
++        State {
++            path: Default::default(),
++            file: file::File::parse(""),
++            opts: larp_game::settings::SETTINGS
++                .iter()
++                .map(|def| Opt {
++                    def,
++                    wanted: None,
++                    running: None,
++                    queued: None,
++                    title: None,
++                    env: None,
++                })
++                .collect(),
++            menu: Menu::default(),
++            manager: None,
++            live: false,
++            applied: false,
++        }
++    }
++
++    #[test]
++    fn larpcity_menu_integration_opens_new_look() {
++        let mut state = chrome_state();
++        show_with_new_look(&mut state, true);
++        assert!(state.menu.look_active);
++        overlay::hide();
++    }
++
++    #[test]
++    fn larpcity_menu_integration_falls_back_to_classic() {
++        let mut state = chrome_state();
++        show_with_new_look(&mut state, false);
++        assert!(!state.menu.look_active);
++        overlay::hide();
++    }
++
 +    #[test]
 +    fn chinese_help_wraps_by_panel_columns() {
 +        let text = "实验性功能。关闭后跳过热浪画面扭曲，同时保留天空和大气效果。";
@@ -1629,7 +4936,6 @@ index 8c43640..0cc8c07 100644
 +        assert!(lines.iter().all(|line| overlay::text_columns(line) <= 20));
 +        assert_eq!(overlay::text_columns("热浪"), 4);
 +    }
-+
+ 
      /// The screen effects' help texts carry their warnings: each is shown whole in the
      /// panel's rows for it, and each label fits before the value's column.
-     #[test]
