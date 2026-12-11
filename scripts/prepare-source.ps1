@@ -98,6 +98,11 @@ $main = $main.Replace(
   [System.StringComparison]::Ordinal
 )
 $main = $main.Replace(
+  "          const when = src.newest ? new Date(src.newest * 1000).toLocaleString() : 'unknown date'",
+  "          const when = src.newest`n            ? new Date(src.newest * 1000).toLocaleString(config.language === 'zh-CN' ? 'zh-CN' : undefined)`n            : 'unknown date'",
+  [System.StringComparison]::Ordinal
+)
+$main = $main.Replace(
   ' * Auto-Updater (GitHub Releases, git.gtahub.st mirror)',
   ' * Auto-Updater (Chinese GitHub Releases channel)',
   [System.StringComparison]::Ordinal
