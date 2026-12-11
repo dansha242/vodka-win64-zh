@@ -1,0 +1,179 @@
+param(
+  [Parameter(Mandatory = $true)]
+  [string]$SourceRoot,
+
+  [string]$OverlayRoot = (Join-Path $PSScriptRoot '..\overlay'),
+
+  [string]$ReleaseRepo = 'dansha242/vodka-win64-zh'
+)
+
+$ErrorActionPreference = 'Stop'
+$utf8 = [System.Text.UTF8Encoding]::new($false)
+
+function Read-Text([string]$Path) {
+  return [System.IO.File]::ReadAllText($Path, $utf8).Replace("`r`n", "`n")
+}
+
+function Write-Text([string]$Path, [string]$Text) {
+  [System.IO.File]::WriteAllText($Path, $Text, $utf8)
+}
+
+function Replace-Required(
+  [string]$Path,
+  [string]$Old,
+  [string]$New,
+  [string]$Description
+) {
+  $text = Read-Text $Path
+  if (-not $text.Contains($Old)) {
+    throw "Could not apply overlay: $Description"
+  }
+  Write-Text $Path $text.Replace($Old, $New, [System.StringComparison]::Ordinal)
+}
+
+$mainPath = Join-Path $SourceRoot 'launcher\src\main.ts'
+$updaterPath = Join-Path $SourceRoot 'launcher\src-tauri\src\updater.rs'
+$workspacePath = Join-Path $SourceRoot 'launcher\pnpm-workspace.yaml'
+$overlayPath = Join-Path $OverlayRoot 'launcher\src\zh-overlay.ts'
+$overlayDest = Join-Path $SourceRoot 'launcher\src\zh-overlay.ts'
+
+foreach ($required in @($mainPath, $updaterPath, $workspacePath, $overlayPath)) {
+  if (-not (Test-Path -LiteralPath $required -PathType Leaf)) {
+    throw "Required file is missing: $required"
+  }
+}
+
+Copy-Item -LiteralPath $overlayPath -Destination $overlayDest -Force
+
+$main = Read-Text $mainPath
+if (-not $main.Contains("from './zh-overlay'")) {
+  Replace-Required $mainPath `
+    "import { open } from '@tauri-apps/plugin-dialog'`n" `
+    "import { open } from '@tauri-apps/plugin-dialog'`nimport { installChineseOverlay, translateText } from './zh-overlay'`n" `
+    'main.ts Chinese overlay import'
+}
+
+$main = Read-Text $mainPath
+if (-not $main.Contains('installChineseOverlay()')) {
+  Replace-Required $mainPath `
+    "  setLanguage(config.language)`n  syncShellTranslations()`n" `
+    "  setLanguage(config.language)`n  syncShellTranslations()`n  installChineseOverlay()`n" `
+    'main.ts overlay initialization'
+}
+
+$main = Read-Text $mainPath
+$main = $main.Replace(
+  "title: 'Select ' + (field?.label ?? 'MFG-Unlocker DLL'),",
+  "title: translateText('Select ' + (field?.label ?? 'MFG-Unlocker DLL')),",
+  [System.StringComparison]::Ordinal
+)
+$main = $main.Replace(
+  "filters: ext ? [{ name: ext.toUpperCase() + ' files', extensions: [ext] }] : undefined,",
+  "filters: ext ? [{ name: ext.toUpperCase() + ' 文件', extensions: [ext] }] : undefined,",
+  [System.StringComparison]::Ordinal
+)
+$main = $main.Replace(
+  "title: 'Import runtime files',",
+  "title: translateText('Import runtime files'),",
+  [System.StringComparison]::Ordinal
+)
+$main = $main.Replace(
+  "filters: [{ name: 'Runtime files', extensions: ['dll', 'zip', 'nupkg', 'txt'] }],",
+  "filters: [{ name: translateText('Runtime files'), extensions: ['dll', 'zip', 'nupkg', 'txt'] }],",
+  [System.StringComparison]::Ordinal
+)
+$main = $main.Replace(
+  'title: pkg ? `${pkg.title} — ${targetDir}` : `Runtime Directory — ${root}`,',
+  'title: pkg ? `${translateText(pkg.title)} — ${targetDir}` : `运行库目录 — ${root}`,',
+  [System.StringComparison]::Ordinal
+)
+$main = $main.Replace(
+  'title: `Runtime Directory — ${root}`,',
+  'title: `运行库目录 — ${root}`,',
+  [System.StringComparison]::Ordinal
+)
+$main = $main.Replace(
+  "const chosen = await open({ title: 'Select your LarpCity folder', directory: true, multiple: false })",
+  "const chosen = await open({ title: translateText('Select your LarpCity folder'), directory: true, multiple: false })",
+  [System.StringComparison]::Ordinal
+)
+$main = $main.Replace(
+  ' * Auto-Updater (GitHub Releases, git.gtahub.st mirror)',
+  ' * Auto-Updater (Chinese GitHub Releases channel)',
+  [System.StringComparison]::Ordinal
+)
+$main = $main.Replace(
+  '`VODKA v${version} — check for updates (GitHub, mirror git.gtahub.st)`',
+  '`VODKA v${version} — check for updates (Chinese release channel)`',
+  [System.StringComparison]::Ordinal
+)
+$main = $main.Replace(
+  'title="Check for updates (GitHub, mirror git.gtahub.st)"',
+  'title="Check for updates (Chinese release channel)"',
+  [System.StringComparison]::Ordinal
+)
+Write-Text $mainPath $main
+
+$updater = Read-Text $updaterPath
+$updater = $updater.Replace(
+  'pub const REPO: &str = "skuza-oss/vodka";',
+  "pub const REPO: &str = `"$ReleaseRepo`";",
+  [System.StringComparison]::Ordinal
+)
+$updater = $updater.Replace(
+  'Source::Mirror => "https://git.gtahub.st/api/v1/repos/skuza/vodka/releases/latest".to_owned(),',
+  'Source::Mirror => format!("https://api.github.com/repos/{REPO}/releases/latest"),',
+  [System.StringComparison]::Ordinal
+)
+$updater = $updater.Replace(
+  'Source::Mirror => "https://git.gtahub.st/skuza/vodka/releases/latest".to_owned(),',
+  'Source::Mirror => format!("https://github.com/{REPO}/releases/latest"),',
+  [System.StringComparison]::Ordinal
+)
+$updater = $updater.Replace(
+  'Source::GitHub => "GitHub",',
+  'Source::GitHub => "GitHub",',
+  [System.StringComparison]::Ordinal
+)
+$updater = $updater.Replace(
+  'Source::Mirror => "git.gtahub.st",',
+  'Source::Mirror => "GitHub fallback",',
+  [System.StringComparison]::Ordinal
+)
+$updater = $updater.Replace(
+  "            | `"uploads.github.com`"`n            | `"git.gtahub.st`"",
+  "            | `"uploads.github.com`"",
+  [System.StringComparison]::Ordinal
+)
+$updater = $updater.Replace(
+  'anyhow!("Could not check for updates. GitHub: {github:#}. git.gtahub.st: {mirror:#}")',
+  'anyhow!("Could not check for updates. Primary route: {github:#}. Fallback route: {mirror:#}")',
+  [System.StringComparison]::Ordinal
+)
+$updater = $updater.Replace(
+  'anyhow!("Download from GitHub failed ({github:#}); the mirror could not be reached either ({e:#})")',
+  'anyhow!("Download from the primary route failed ({github:#}); the fallback route could not be reached either ({e:#})")',
+  [System.StringComparison]::Ordinal
+)
+$updater = $updater.Replace(
+  '"Download from GitHub failed ({github:#}); the mirror does not have v{} yet",',
+  '"Download from the primary route failed ({github:#}); the fallback route does not have v{} yet",',
+  [System.StringComparison]::Ordinal
+)
+$updater = $updater.Replace(
+  'assert_eq!(info.source, "git.gtahub.st");',
+  'assert_eq!(info.source, "GitHub fallback");',
+  [System.StringComparison]::Ordinal
+)
+Write-Text $updaterPath $updater
+
+if (-not (Read-Text $updaterPath).Contains("pub const REPO: &str = `"$ReleaseRepo`";")) {
+  throw 'Could not point the updater at the Chinese release repository'
+}
+
+$workspace = Read-Text $workspacePath
+if (-not $workspace.Contains('allowBuilds:')) {
+  Write-Text $workspacePath ("allowBuilds:`n  esbuild: true`n" + $workspace)
+}
+
+Write-Host "Prepared Chinese overlay for $ReleaseRepo"

@@ -1,0 +1,165 @@
+name: Build Chinese VODKA release
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Upstream tag to build; leave empty for the latest release
+        required: false
+        type: string
+      force:
+        description: Rebuild even when this tag is already published
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vodka-zh-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out release tooling
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Resolve upstream release
+        id: resolve
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_FORCE: ${{ inputs.force }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $headers = @{
+            Accept = 'application/vnd.github+json'
+            Authorization = "Bearer $env:GITHUB_TOKEN"
+            'X-GitHub-Api-Version' = '2022-11-28'
+            'User-Agent' = 'vodka-win64-zh-release'
+          }
+          $requested = $env:INPUT_TAG.Trim()
+          if ($requested) {
+            $upstream = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/skuza-oss/vodka/releases/tags/$requested"
+          } else {
+            $upstream = Invoke-RestMethod -Headers $headers -Uri 'https://api.github.com/repos/skuza-oss/vodka/releases/latest'
+          }
+
+          $tag = $upstream.tag_name
+          $existing = $null
+          try {
+            $existing = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$tag"
+          } catch {
+            if ($_.Exception.Response.StatusCode.value__ -ne 404) { throw }
+          }
+
+          $assetNames = @()
+          if ($existing) { $assetNames = @($existing.assets | ForEach-Object name) }
+          $complete = $assetNames -contains 'vodka-win64.zip' -and $assetNames -contains 'SHA256SUMS.txt'
+          $force = $env:INPUT_FORCE -eq 'true'
+          $skip = $complete -and -not $force
+
+          [System.IO.File]::WriteAllText(
+            (Join-Path $env:GITHUB_WORKSPACE 'upstream-notes.md'),
+            [string]$upstream.body,
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "prerelease=$($upstream.prerelease.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          "skip=$($skip.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+          if ($skip) {
+            Write-Host "Chinese release $tag is already complete; skipping."
+          } else {
+            Write-Host "Building Chinese release $tag."
+          }
+
+      - name: Check out upstream source
+        if: steps.resolve.outputs.skip != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: skuza-oss/vodka
+          ref: ${{ steps.resolve.outputs.tag }}
+          path: src
+          fetch-depth: 1
+
+      - name: Set up pnpm
+        if: steps.resolve.outputs.skip != 'true'
+        uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
+        with:
+          version: 11.25.0
+
+      - name: Set up Node.js
+        if: steps.resolve.outputs.skip != 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: src/launcher/pnpm-lock.yaml
+
+      - name: Set up Rust
+        if: steps.resolve.outputs.skip != 'true'
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+
+      - name: Apply Chinese overlay
+        if: steps.resolve.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          ./scripts/prepare-source.ps1 -SourceRoot "$env:GITHUB_WORKSPACE\src"
+
+      - name: Build launcher
+        if: steps.resolve.outputs.skip != 'true'
+        shell: pwsh
+        working-directory: src/launcher
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm tauri build --no-bundle
+
+      - name: Package release
+        if: steps.resolve.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.resolve.outputs.tag }}
+        run: |
+          $launcher = Join-Path $env:GITHUB_WORKSPACE 'src\launcher\src-tauri\target\release\larp-launcher.exe'
+          ./scripts/package-release.ps1 `
+            -Tag $env:RELEASE_TAG `
+            -LauncherExe $launcher `
+            -OutputRoot (Join-Path $env:GITHUB_WORKSPACE 'dist')
+
+          $prefix = @"
+          # VODKA $env:RELEASE_TAG 中文增强版
+
+          此版本使用官方核心文件，并替换为带中文补充层的启动器。语言默认跟随启动器配置；简体中文可在“设置 → 游戏与路径 → 启动器语言”切换。
+
+          ---
+
+          "@
+          $upstreamNotes = [System.IO.File]::ReadAllText((Join-Path $env:GITHUB_WORKSPACE 'upstream-notes.md'))
+          [System.IO.File]::WriteAllText(
+            (Join-Path $env:GITHUB_WORKSPACE 'dist\RELEASE_NOTES.md'),
+            ($prefix + $upstreamNotes),
+            [System.Text.UTF8Encoding]::new($false)
+          )
+
+      - name: Publish release
+        if: steps.resolve.outputs.skip != 'true'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          tag_name: ${{ steps.resolve.outputs.tag }}
+          name: VODKA ${{ steps.resolve.outputs.tag }} 中文增强版
+          body_path: dist/RELEASE_NOTES.md
+          prerelease: ${{ steps.resolve.outputs.prerelease }}
+          files: |
+            dist/vodka-win64.zip
+            dist/SHA256SUMS.txt
