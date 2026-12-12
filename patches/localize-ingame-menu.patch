@@ -1,5 +1,5 @@
 diff --git a/crates/larp-game/src/settings.rs b/crates/larp-game/src/settings.rs
-index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbdee0ca428 100644
+index 06221415f3ce376e737b6d769f35939c7dea106a..a61dae02eb9be8103caf5b1c92c780db4f36dfa6 100644
 --- a/crates/larp-game/src/settings.rs
 +++ b/crates/larp-game/src/settings.rs
 @@ -9,6 +9,11 @@
@@ -14,7 +14,7 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
  /// The size of a settings block.
  pub const BLOCK_SIZE: usize = 0x6F8;
  
-@@ -290,7 +295,12 @@ const fn c(text: &'static str, value: f64) -> Choice {
+@@ -301,7 +306,12 @@ const fn c(text: &'static str, value: f64) -> Choice {
  const SWITCH: &[Choice] = &[c("off", 0.0), c("on", 1.0)];
  /// The title's quality levels (its enum table 0x146D70D18 also has
  /// Custom 4 and Special 5, which are not offered).
@@ -28,7 +28,7 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
  const DRAW_SCALE: &[Choice] = &[
      c("20%", 0.20),
      c("30%", 0.30),
-@@ -331,7 +341,16 @@ const fn untested(
+@@ -342,7 +352,16 @@ const fn untested(
      choices: &'static [Choice],
      when: When,
  ) -> Setting {
@@ -46,7 +46,7 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
  }
  
  /// Every option: those of the file and the menu in their order there, and
-@@ -356,7 +375,10 @@ pub const SETTINGS: &[Setting] = &[
+@@ -367,7 +386,10 @@ pub const SETTINGS: &[Setting] = &[
          // that list: `apps/larp` starts `larp-ultrawide`'s any-resolution
          // patches for them, which put the size in the list and give the
          // camera, the UI and the render pools its aspect.
@@ -58,7 +58,7 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
          choices: &[
              c("3840x2400", size(3840, 2400)),
              c("3840x2160", size(3840, 2160)),
-@@ -369,7 +391,9 @@ pub const SETTINGS: &[Setting] = &[
+@@ -380,7 +402,9 @@ pub const SETTINGS: &[Setting] = &[
              c("1280x800", size(1280, 800)),
              c("1280x720", size(1280, 720)),
          ],
@@ -69,7 +69,7 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
          env: Some("LARP_RESOLUTION"),
      },
      Setting {
-@@ -510,7 +534,11 @@ pub const SETTINGS: &[Setting] = &[
+@@ -531,7 +555,11 @@ pub const SETTINGS: &[Setting] = &[
          label: "Texture detail",
          about: "Streamed textures one or two levels coarser than the title asks for, at every distance: each level down takes about three quarters off the nearest textures' memory on the card. For a card whose memory fills (the VRAM row of the panel, F9).",
          target: Target::TextureDetail,
@@ -82,7 +82,7 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
          when: When::Now,
          env: Some("LARP_TEXTURE_DETAIL"),
      },
-@@ -657,7 +685,14 @@ pub const SETTINGS: &[Setting] = &[
+@@ -678,7 +706,14 @@ pub const SETTINGS: &[Setting] = &[
          // advancedGraphics.motionBlurLimit: read every frame by
          // frame_settings_apply_motion_blur.
          target: field(0x570, Kind::F32),
@@ -98,7 +98,7 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
          when: When::Now,
          env: None,
      },
-@@ -667,7 +702,14 @@ pub const SETTINGS: &[Setting] = &[
+@@ -688,7 +723,14 @@ pub const SETTINGS: &[Setting] = &[
          label: "Motion blur scale",
          about: "Strength of the motion blur, a factor on its length (the title's default is 1).",
          target: field(0x574, Kind::F32),
@@ -114,7 +114,7 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
          when: When::Now,
          env: None,
      },
-@@ -681,11 +723,37 @@ pub const SETTINGS: &[Setting] = &[
+@@ -702,11 +744,37 @@ pub const SETTINGS: &[Setting] = &[
          // settings manager's, at every apply that changes it.
          target: field(0x490, Kind::U32),
          choices: &[
@@ -157,7 +157,7 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
          ],
          when: When::Now,
          env: None,
-@@ -701,87 +769,914 @@ pub const SETTINGS: &[Setting] = &[
+@@ -722,87 +790,914 @@ pub const SETTINGS: &[Setting] = &[
          when: When::Reset,
          env: None,
      },
@@ -1153,7 +1153,7 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
  ];
  
  #[cfg(test)]
-@@ -836,16 +1731,29 @@ mod tests {
+@@ -869,16 +1764,29 @@ mod tests {
      #[test]
      fn every_key_is_in_the_table_once() {
          for (n, s) in SETTINGS.iter().enumerate() {
@@ -1186,7 +1186,7 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
          for key in keys {
              let s = SETTINGS.iter().find(|s| s.key == key).expect(key);
              assert!(matches!(s.target, Target::ScreenEffect(_)), "{key}");
-@@ -855,7 +1763,11 @@ mod tests {
+@@ -888,7 +1796,11 @@ mod tests {
              assert!(!s.target.in_block(), "{key}");
              assert!(!s.at_launch(), "{key}");
              assert!(matches!(s.when, When::Start(_)), "{key}");
@@ -1201,10 +1201,10 @@ index fa16736e97baf7ce3a1dae293b998d19dee5de1d..3b075acc8d8fd4ad62f9fc86dd12acbd
          }
 diff --git a/crates/larp-game/src/settings/zh.rs b/crates/larp-game/src/settings/zh.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..5539d981e87bd83df3bb7af78e9b219f00401b90
+index 0000000000000000000000000000000000000000..8a9e9c1da7fa5191e85a7c0e3846acd02408799b
 --- /dev/null
 +++ b/crates/larp-game/src/settings/zh.rs
-@@ -0,0 +1,358 @@
+@@ -0,0 +1,362 @@
 +use super::Setting;
 +
 +/// The in-game menu's Chinese label and explanation. File keys and values
@@ -1258,6 +1258,10 @@ index 0000000000000000000000000000000000000000..5539d981e87bd83df3bb7af78e9b219f
 +        "reflex" => (
 +            "NVIDIA Reflex",
 +            "降低输入延迟，让驱动尽可能晚地开始游戏帧。增强模式还会让显卡保持最高频率。",
++        ),
++        "frame_warp" => (
++            "Reflex 2 帧扭曲（实验性）",
++            "实验性 NVIDIA Reflex 2 帧扭曲，需要把 nvngx_latewarp.dll 放在 dlss\\ 或 streamline\\ 中。显示前会把不含 HUD 的 3D 帧扭曲到最新镜头方向，同时保持 HUD 不扭曲。最适合高帧率、未开启帧生成的第一人称场景。默认关闭。",
 +        ),
 +        "texture_detail" => (
 +            "纹理细节",
@@ -1564,10 +1568,10 @@ index 0000000000000000000000000000000000000000..5539d981e87bd83df3bb7af78e9b219f
 +    }
 +}
 diff --git a/crates/larp-gpu/src/cardmem.rs b/crates/larp-gpu/src/cardmem.rs
-index 3e599666689a93b5c22b784bc644c5c97fe663f8..dd0539710b3b851f4763dff5e374327871a62fc7 100644
+index 4463e9668e5b92dee2db52462b1599eb1c745c85..5c4185877d30443315db7c607cf7f3f4c4030bd9 100644
 --- a/crates/larp-gpu/src/cardmem.rs
 +++ b/crates/larp-gpu/src/cardmem.rs
-@@ -228,7 +228,7 @@ pub fn texture_drop_status() -> String {
+@@ -487,7 +487,7 @@ pub fn texture_drop_status() -> String {
      if TEXTURE_DROP_PLACED.load(Relaxed) {
          String::new()
      } else {
@@ -1577,10 +1581,10 @@ index 3e599666689a93b5c22b784bc644c5c97fe663f8..dd0539710b3b851f4763dff5e3743278
  }
  
 diff --git a/crates/larp-gpu/src/dlss.rs b/crates/larp-gpu/src/dlss.rs
-index 709e3ede4d13490ba7612d45efcd04ca88792f63..1833dd6ef1c1ae3393686ccf289e28288b8f7d24 100644
+index 3ad7c0e77847e5c6c794a895f0fdee68cc57f650..af5e322b6e441616269f0239c7685674e963ff75 100644
 --- a/crates/larp-gpu/src/dlss.rs
 +++ b/crates/larp-gpu/src/dlss.rs
-@@ -210,22 +210,22 @@ pub fn live() -> bool {
+@@ -237,25 +237,25 @@ pub fn live() -> bool {
  /// when what is asked is taken; empty with nothing to say.
  pub fn status() -> String {
      if let Some(why) = NOT_USED.get() {
@@ -1599,6 +1603,9 @@ index 709e3ede4d13490ba7612d45efcd04ca88792f63..1833dd6ef1c1ae3393686ccf289e2828
 -            said.push(if live() { "Waits for the title's frame reset." } else { "Taken at the next start." }.to_owned());
 +            said.push(if live() { "等待游戏的帧重置。" } else { "将在下次启动时应用。" }.to_owned());
          }
+         taken if taken != NOT_TAKEN && native_fallback(taken) => {
+             said.push("Series S native mode unavailable. Using Quality.".to_owned());
+         }
          taken => match upscaler_of(if taken == NOT_TAKEN { asked_for() } else { taken }) {
 -            DLSS => said.push("DLSS answers.".to_owned()),
 -            FSR => said.push(crate::fsr::version().map_or("FSR answers.".to_owned(), |v| format!("FSR {v} answers."))),
@@ -1610,7 +1617,7 @@ index 709e3ede4d13490ba7612d45efcd04ca88792f63..1833dd6ef1c1ae3393686ccf289e2828
          },
      }
 diff --git a/crates/larp-gpu/src/dlssfg.rs b/crates/larp-gpu/src/dlssfg.rs
-index ec9b5a75174fd5eff9de6113c08731fe2fc33c83..fb7431d89ddce5c1f0738aaf9ee55c96b85bd8e9 100644
+index 7db0e2a43b6eec83bc7cf2609c6a619609daf953..3675cb0f410bf930d55442e422d4b72aa54fd75f 100644
 --- a/crates/larp-gpu/src/dlssfg.rs
 +++ b/crates/larp-gpu/src/dlssfg.rs
 @@ -286,14 +286,14 @@ pub(crate) fn asked_xess_multiplier() -> u32 {
@@ -1679,10 +1686,10 @@ index 2806530368e2f56651443ddef54fb31e164ebd4b..dc28811cadca4c359f99c0d55b393eb2
          String::new()
      }
 diff --git a/crates/larp-gpu/src/host.rs b/crates/larp-gpu/src/host.rs
-index b1bedefeb9ac9ab102bbaab6a6a5b470330deb49..c72bba35cb04b0b8aa22ebd5e80db27ed1a35c64 100644
+index 741127600dd36a299f6c9ac9d0489110e371aa0a..da36c0121674d47c07c38d16ab8acade75d76d9e 100644
 --- a/crates/larp-gpu/src/host.rs
 +++ b/crates/larp-gpu/src/host.rs
-@@ -15486,9 +15486,9 @@ pub fn display_mode_status() -> String {
+@@ -15886,9 +15886,9 @@ pub fn display_mode_status() -> String {
          return String::new();
      }
      if WINDOWED.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
@@ -2721,7 +2728,7 @@ index 0000000000000000000000000000000000000000..183925041c780f5d0b226d4be98798df
 +    )
 +}
 diff --git a/crates/larp-gpu/src/reflex.rs b/crates/larp-gpu/src/reflex.rs
-index 66642ac81c630b1ec1bf31915915919f81499d53..2b69124b967dcc153d6fe91713ba2dd7a2675ef4 100644
+index 3a236d374df8a25bbe36f2f1a646f9c15de3959e..476eb78dc08cd41e19acd5a322d0f0af7a2c061d 100644
 --- a/crates/larp-gpu/src/reflex.rs
 +++ b/crates/larp-gpu/src/reflex.rs
 @@ -153,17 +153,17 @@ pub fn status() -> String {
@@ -2808,7 +2815,7 @@ index 4656f5b68028e258730d3a1a92ca97978209abf0..b4bad17a5054ed9d38d01a4fbd9de0ec
  }
  
 diff --git a/crates/larp-hle/src/modules/gameinput.rs b/crates/larp-hle/src/modules/gameinput.rs
-index 04827d131e8e0b358337da1af05af834628c3977..ea318a15ecaea4dc87043cd0e654d3cddde56b3c 100644
+index c311cc9b14b3dfa2f1bb1a558a48ed5ccfe6cc60..f48c5f9abc0911aeadb9e121689f4af2b02f5629 100644
 --- a/crates/larp-hle/src/modules/gameinput.rs
 +++ b/crates/larp-hle/src/modules/gameinput.rs
 @@ -422,22 +422,25 @@ fn record_keys(mut keys: Vec<KeyState>) -> Vec<KeyState> {
@@ -2865,7 +2872,7 @@ index 04827d131e8e0b358337da1af05af834628c3977..ea318a15ecaea4dc87043cd0e654d3cd
      held |= BUTTONS.iter().filter(|(bit, _)| pad.buttons & bit != 0).fold(0, |all, (_, action)| all | action);
      // The left stick as a d-pad.
      for (on, action) in [(pad.left_y > 0.5, menu::UP), (pad.left_y < -0.5, menu::DOWN), (pad.left_x < -0.5, menu::LEFT), (pad.left_x > 0.5, menu::RIGHT)] {
-@@ -1755,7 +1758,7 @@ pub(super) fn extended_scan_code(vk: u8, raw_scan: u32) -> u32 {
+@@ -1794,7 +1797,7 @@ pub(super) fn extended_scan_code(vk: u8, raw_scan: u32) -> u32 {
  
  #[cfg(test)]
  mod extended_scan_tests {
@@ -2874,7 +2881,7 @@ index 04827d131e8e0b358337da1af05af834628c3977..ea318a15ecaea4dc87043cd0e654d3cd
  
      #[test]
      fn extended_scan_code_flags_arrows_and_nav_keys() {
-@@ -1792,4 +1795,13 @@ mod extended_scan_tests {
+@@ -1831,4 +1834,13 @@ mod extended_scan_tests {
              assert_eq!(extended_scan_code(vk, raw), raw, "vk {vk:#x}");
          }
      }
@@ -2889,10 +2896,10 @@ index 04827d131e8e0b358337da1af05af834628c3977..ea318a15ecaea4dc87043cd0e654d3cd
 +    }
  }
 diff --git a/crates/larp-hle/src/modules/gameinput/mnk.rs b/crates/larp-hle/src/modules/gameinput/mnk.rs
-index cd470d35cd4efc2393aa7049d8cca2c58fd2a638..c92a09b23a532b814d9824fc85e56147e0d66976 100644
+index 7c6bbe9efc2b4fdf8999b6b22edc07e7410d197a..32ef5708208a7b14c9a4382a34512e0a1f9d9944 100644
 --- a/crates/larp-hle/src/modules/gameinput/mnk.rs
 +++ b/crates/larp-hle/src/modules/gameinput/mnk.rs
-@@ -1118,17 +1118,21 @@ pub(crate) fn set_wheel_weapon_switch_enabled(on: bool) -> Result<PathBuf, Strin
+@@ -1245,17 +1245,21 @@ pub(crate) fn set_wheel_weapon_switch_enabled(on: bool) -> Result<PathBuf, Strin
  
  pub(crate) fn format_binding(control_key: &str) -> String {
      let Some(b) = load_bindings() else {
@@ -2917,7 +2924,7 @@ index cd470d35cd4efc2393aa7049d8cca2c58fd2a638..c92a09b23a532b814d9824fc85e56147
      };
      if control_key.eq_ignore_ascii_case("Sprint") {
          return fmt_list(&b.sprint);
-@@ -1170,7 +1174,7 @@ pub(crate) fn format_binding(control_key: &str) -> String {
+@@ -1297,7 +1301,7 @@ pub(crate) fn format_binding(control_key: &str) -> String {
      if let Some(idx) = AXES.iter().position(|n| n.eq_ignore_ascii_case(control_key)) {
          return fmt_list(&b.axes[idx]);
      }
@@ -2949,7 +2956,7 @@ index 73244fefee6637b6ddf7724c0681aa8ba0566ae9..1a5568dc10accd3c1c55e8d279dc0f41
      }
  }
 diff --git a/crates/larp-hle/src/settings.rs b/crates/larp-hle/src/settings.rs
-index 170a4a89eac772db7eccfa149094bd18c3cb87c6..fd1d5e65ef76cb348279417ecf3a1761eef4e90f 100644
+index 6ec46a373ff9021ada00a733f78293a54172b476..2ca517d63d3c52c6ed153ec433b32832aecedfb8 100644
 --- a/crates/larp-hle/src/settings.rs
 +++ b/crates/larp-hle/src/settings.rs
 @@ -23,6 +23,7 @@
@@ -2972,16 +2979,19 @@ index 170a4a89eac772db7eccfa149094bd18c3cb87c6..fd1d5e65ef76cb348279417ecf3a1761
  
  pub use menu::{
      BACK, CONFIRM, DOWN, FIRST_PERSON, LEFT, NEXT_PAGE, PREV_PAGE, RIGHT, TOGGLE, UP, input,
-@@ -85,11 +89,13 @@ impl Opt {
- 
+@@ -86,13 +90,15 @@ impl Opt {
      fn text(&self, pick: Pick) -> String {
          match pick {
--            Some(i) => self.def.choices[i].text.to_owned(),
--            None if let Some(ours) = self.def.target.layer_default() => format!("default ({ours})"),
+             Some(i) if matches!(self.def.target, Target::Upscaler) && self.def.choices[i].text == "off" => {
+-                "Game Default (TAAU)".to_owned()
++                "游戏默认（TAAU）".to_owned()
++            }
 +            Some(i) => choice_text(self.def.choices[i].text).to_owned(),
 +            None if let Some(ours) = self.def.target.layer_default() => {
 +                format!("默认（{}）", choice_text(ours))
-+            }
+             }
+-            Some(i) => self.def.choices[i].text.to_owned(),
+-            None if let Some(ours) = self.def.target.layer_default() => format!("default ({ours})"),
              None => match self.title {
 -                Some(v) => format!("title ({})", self.number(v)),
 -                None => "title".to_owned(),
@@ -2990,7 +3000,7 @@ index 170a4a89eac772db7eccfa149094bd18c3cb87c6..fd1d5e65ef76cb348279417ecf3a1761
              },
          }
      }
-@@ -97,7 +103,7 @@ impl Opt {
+@@ -100,7 +106,7 @@ impl Opt {
      /// A number as its choice's text if one has it.
      fn number(&self, v: f64) -> String {
          if let Some(c) = self.def.choices.iter().find(|c| (c.value - v).abs() < 1e-4) {
@@ -2999,6 +3009,15 @@ index 170a4a89eac772db7eccfa149094bd18c3cb87c6..fd1d5e65ef76cb348279417ecf3a1761
          }
          if let Target::OutputSize { .. } = self.def.target {
              let (w, h) = size_of(v);
+@@ -1103,7 +1109,7 @@ mod tests {
+ 
+     #[test]
+     fn game_default_is_a_display_label_only_for_the_upscaler() {
+-        for (key, expected) in [("upscaler", "Game Default (TAAU)"), ("reflex", "off")] {
++        for (key, expected) in [("upscaler", "游戏默认（TAAU）"), ("reflex", "关")] {
+             let def = SETTINGS.iter().find(|d| d.key == key).unwrap();
+             let i = def.choices.iter().position(|choice| choice.text == "off").unwrap();
+             let opt = Opt { def, wanted: Some(i), running: Some(i), queued: None, title: None, env: None };
 diff --git a/crates/larp-hle/src/settings/look.rs b/crates/larp-hle/src/settings/look.rs
 new file mode 100644
 index 0000000000000000000000000000000000000000..498dd8df5abf647a84ac48b64886208afb2e729d
@@ -4331,7 +4350,7 @@ index 0000000000000000000000000000000000000000..498dd8df5abf647a84ac48b64886208a
 +    }
 +}
 diff --git a/crates/larp-hle/src/settings/menu.rs b/crates/larp-hle/src/settings/menu.rs
-index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb943784189f6c9 100644
+index d6cb6a3f1c5439c9b882943a56e69a1a7ddeedb5..8ef768ba44c0ebb7f1254cfc7ac76af2115cb390 100644
 --- a/crates/larp-hle/src/settings/menu.rs
 +++ b/crates/larp-hle/src/settings/menu.rs
 @@ -7,13 +7,13 @@
@@ -4381,7 +4400,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
  }
  
  /// The options of settings page `page`, by index into the state's: not one given
-@@ -210,25 +214,27 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
+@@ -209,25 +213,27 @@ pub fn input_with_keys(held: u32, anything: bool, raw_vks: &[u8]) -> bool {
              s.menu.rebind_swallow = true;
              let meta = mnk::CONTROLS[rb.control_idx];
              if vk == 0x1B /* Esc */ {
@@ -4416,7 +4435,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
                  });
              }
              show(s);
-@@ -305,6 +311,7 @@ fn close(s: &mut State) {
+@@ -304,6 +310,7 @@ fn close(s: &mut State) {
      s.menu.repeat = None;
      s.menu.note = None;
      s.menu.swallow = true;
@@ -4424,7 +4443,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
      overlay::hide();
  }
  
-@@ -323,6 +330,44 @@ fn control_choice_count(row: ControlRow) -> usize {
+@@ -322,6 +329,44 @@ fn control_choice_count(row: ControlRow) -> usize {
      }
  }
  
@@ -4469,7 +4488,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
  fn control_current_idx(row: ControlRow) -> usize {
      match row {
          ControlRow::AimSensitivity => nearest_idx(AIM_SENS_STEPS, mnk::aim_sensitivity()),
-@@ -360,26 +405,30 @@ fn control_choice_text(row: ControlRow, idx: usize) -> String {
+@@ -359,26 +404,30 @@ fn control_choice_text(row: ControlRow, idx: usize) -> String {
          | ControlRow::KeyboardDriving
          | ControlRow::NativeActions
          | ControlRow::WheelWeaponSwitch => {
@@ -4516,7 +4535,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
          ControlRow::Bind(_) | ControlRow::ResetDefaults => String::new(),
      }
  }
-@@ -394,27 +443,33 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
+@@ -393,27 +442,33 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
      let res = match row {
          ControlRow::AimSensitivity => {
              let v = AIM_SENS_STEPS[idx.min(AIM_SENS_STEPS.len() - 1)];
@@ -4555,7 +4574,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
              })
          }
          ControlRow::VehicleAutoCenter => {
-@@ -424,20 +479,20 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
+@@ -423,20 +478,20 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
                  _ => AutoCenterMode::On,
              };
              mnk::set_vehicle_auto_center_mode(mode)
@@ -4580,7 +4599,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
                      file_label(&p)
                  )
              })
-@@ -445,14 +500,18 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
+@@ -444,14 +499,18 @@ fn apply_control_choice(s: &mut State, row: ControlRow, idx: usize) {
          ControlRow::PromptStyle => {
              let mode = mnk::PromptMode::ALL.get(idx).copied().unwrap_or_default();
              mnk::set_prompt_mode(mode).map(|p| {
@@ -4601,7 +4620,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
      });
  }
  
-@@ -487,7 +546,9 @@ fn act_on_controls(s: &mut State, act: u32) {
+@@ -486,7 +545,9 @@ fn act_on_controls(s: &mut State, act: u32) {
          s.menu.page = (s.menu.page + 1) % PAGE_COUNT;
      } else if act & CONFIRM != 0 {
          if !mnk::enabled() {
@@ -4612,7 +4631,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
              return;
          }
          match row {
-@@ -498,10 +559,10 @@ fn act_on_controls(s: &mut State, act: u32) {
+@@ -497,10 +558,10 @@ fn act_on_controls(s: &mut State, act: u32) {
              ControlRow::ResetDefaults => {
                  s.menu.note = Some(match mnk::reset_defaults() {
                      Ok(p) => format!(
@@ -4625,7 +4644,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
                  });
              }
              _ => s.menu.edit = Some(control_current_idx(row)),
-@@ -522,6 +583,16 @@ fn act_on_controls(s: &mut State, act: u32) {
+@@ -521,6 +582,16 @@ fn act_on_controls(s: &mut State, act: u32) {
  }
  
  fn act_on(s: &mut State, act: u32) {
@@ -4642,7 +4661,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
      let page = s.menu.page;
      if page == CONTROLS_PAGE {
          act_on_controls(s, act);
-@@ -560,7 +631,7 @@ fn act_on(s: &mut State, act: u32) {
+@@ -559,7 +630,7 @@ fn act_on(s: &mut State, act: u32) {
          match s.opts[o].def.env.filter(|_| s.opts[o].env.is_some()) {
              Some(var) => {
                  s.menu.note = Some(format!(
@@ -4650,8 +4669,8 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
 +                    "已由环境变量 {var} 固定，无法在此修改。"
                  ))
              }
-             None => s.menu.edit = Some(index(s.opts[o].wanted)),
-@@ -581,7 +652,7 @@ fn act_on(s: &mut State, act: u32) {
+             None => {
+@@ -590,7 +661,7 @@ fn act_on(s: &mut State, act: u32) {
  
  /// The file's value of option `o` becomes `to`: written to the file at
  /// once, and given to the title at once or at the next start.
@@ -4660,7 +4679,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
      let opt = &mut s.opts[o];
      if opt.wanted == to {
          return;
-@@ -619,15 +690,31 @@ fn change(s: &mut State, o: usize, to: Pick) {
+@@ -628,15 +699,31 @@ fn change(s: &mut State, o: usize, to: Pick) {
  
  fn wrap(text: &str, width: usize) -> Vec<String> {
      let mut lines = vec![String::new()];
@@ -4698,7 +4717,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
          }
      }
      lines
-@@ -647,103 +734,223 @@ fn rule() -> Row {
+@@ -656,103 +743,223 @@ fn rule() -> Row {
  
  fn when_text(when: When) -> (&'static str, Tone) {
      match when {
@@ -4708,17 +4727,17 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
 +        When::Now => ("立即", Tone::Now),
 +        When::Reset => ("立即重置", Tone::Now),
 +        When::Start(_) => ("下次启动", Tone::Later),
-+    }
-+}
-+
+     }
+ }
+ 
 +fn when_long(when: When) -> String {
 +    match when {
 +        When::Now => "立即生效。".to_owned(),
 +        When::Reset => "立即生效：游戏会重建渲染器资源。".to_owned(),
 +        When::Start(_) => "下次启动游戏时生效。".to_owned(),
-     }
- }
- 
++    }
++}
++
 +fn tail_for_columns(text: &str, width: usize) -> String {
 +    if overlay::text_columns(text) <= width {
 +        return text.to_owned();
@@ -4961,7 +4980,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
  fn show_controls(s: &State) {
      let list = control_rows();
      let at = s.menu.cursor[CONTROLS_PAGE].min(list.len().saturating_sub(1));
-@@ -753,7 +960,7 @@ fn show_controls(s: &State) {
+@@ -762,7 +969,7 @@ fn show_controls(s: &State) {
      rows.push(row(
          Band::Plain,
          vec![
@@ -4970,7 +4989,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
              span(WHEN_AT + 6, format!("{}/{}", at + 1, list.len()), Tone::Dim),
          ],
      ));
-@@ -774,14 +981,34 @@ fn show_controls(s: &State) {
+@@ -783,14 +990,34 @@ fn show_controls(s: &State) {
          };
          let mut spans = vec![span(LABEL_AT, label, label_tone)];
          if selected && s.menu.rebind.is_some() {
@@ -5009,7 +5028,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
          }
          rows.push(row(if selected { Band::Selected } else { Band::Plain }, spans));
      }
-@@ -795,11 +1022,14 @@ fn show_controls(s: &State) {
+@@ -804,11 +1031,14 @@ fn show_controls(s: &State) {
      }
  
      let effect_text = if s.menu.rebind.is_some() {
@@ -5027,7 +5046,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
      };
      let mut effect = wrap(&effect_text, (COLUMNS - 2) as usize);
      effect.resize(EFFECT_ROWS, String::new());
-@@ -811,38 +1041,37 @@ fn show_controls(s: &State) {
+@@ -820,38 +1050,37 @@ fn show_controls(s: &State) {
      }
  
      let status = s.menu.note.clone().unwrap_or_else(|| match mnk::bindings_path() {
@@ -5084,7 +5103,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
      let page = s.menu.page;
      if page == CONTROLS_PAGE {
          show_controls(s);
-@@ -854,8 +1083,8 @@ fn show(s: &State) {
+@@ -863,8 +1092,8 @@ fn show(s: &State) {
      let mut rows = Vec::new();
      rows.push(title_bar(page));
      let about_page = match PAGES[page] {
@@ -5095,7 +5114,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
      };
      rows.push(row(
          Band::Plain,
-@@ -873,11 +1102,11 @@ fn show(s: &State) {
+@@ -882,11 +1111,11 @@ fn show(s: &State) {
          let opt = &s.opts[o];
          let selected = top + slot == at;
          let label_tone = if selected { Tone::Heading } else { Tone::Text };
@@ -5109,7 +5128,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
              }
              (None, Some(e)) => {
                  spans.push(span(
-@@ -905,7 +1134,8 @@ fn show(s: &State) {
+@@ -914,7 +1143,8 @@ fn show(s: &State) {
      }
      rows.push(rule());
      let selected = list.get(at).map(|&o| &s.opts[o]);
@@ -5119,16 +5138,16 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
      about.resize(ABOUT_ROWS, String::new());
      for line in about.into_iter().take(ABOUT_ROWS) {
          rows.push(row(Band::Plain, vec![span(1, line, Tone::Text)]));
-@@ -913,7 +1143,7 @@ fn show(s: &State) {
+@@ -922,7 +1152,7 @@ fn show(s: &State) {
      let (effect, effect_tone, state_line) = match selected {
          Some(o) => match (&o.env, o.def.env) {
              (Some((text, _)), Some(var)) => (
 -                format!("Fixed by {var}={text} in the environment; the file's value is not used."),
 +                format!("已由环境变量 {var}={text} 固定；不会使用配置文件中的值。"),
                  Tone::Fixed,
-                 String::new(),
-             ),
-@@ -925,11 +1155,11 @@ fn show(s: &State) {
+                 if o.def.target == Target::UpscalerScale {
+                     super::ours_status(o.def.target)
+@@ -938,11 +1168,11 @@ fn show(s: &State) {
                      Tone::Later
                  };
                  let running = if o.wanted != o.running && !matches!(when, When::Now | When::Reset) {
@@ -5142,7 +5161,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
              }
          },
          None => (String::new(), Tone::Dim, String::new()),
-@@ -947,16 +1177,16 @@ fn show(s: &State) {
+@@ -960,16 +1190,16 @@ fn show(s: &State) {
              Band::Plain,
              vec![span(
                  1,
@@ -5162,7 +5181,7 @@ index 8c436406da005c51a68390c2f6e27347c82b6323..0f7a0615a9af034518e4eaaccdb94378
      };
      rows.push(row(Band::Plain, vec![span(1, hints, Tone::Dim)]));
      overlay::show(Panel {
-@@ -968,6 +1198,54 @@ fn show(s: &State) {
+@@ -981,6 +1211,54 @@ fn show(s: &State) {
  #[cfg(test)]
  mod tests {
      use super::*;

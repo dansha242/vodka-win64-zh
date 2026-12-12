@@ -1,0 +1,189 @@
+diff --git a/launcher/src-tauri/src/updater.rs b/launcher/src-tauri/src/updater.rs
+index 32ade2a..e6565e3 100644
+--- a/launcher/src-tauri/src/updater.rs
++++ b/launcher/src-tauri/src/updater.rs
+@@ -16,7 +16,8 @@ use zip::ZipArchive;
+ 
+ use crate::{config::Config, process};
+ 
+-pub const REPO: &str = "skuza-oss/vodka";
++pub const REPO: &str = "dansha242/vodka-win64-zh";
++pub const OFFICIAL_REPO: &str = "skuza-oss/vodka";
+ 
+ /// Where releases are published. GitHub is asked first; the mirror on
+ /// git.gtahub.st (Forgejo, same release JSON shape) is used when GitHub
+@@ -25,27 +26,35 @@ pub const REPO: &str = "skuza-oss/vodka";
+ pub enum Source {
+     GitHub,
+     Mirror,
++    Official,
+ }
+ 
+ impl Source {
+     fn name(self) -> &'static str {
+         match self {
+             Source::GitHub => "GitHub",
+-            Source::Mirror => "git.gtahub.st",
++            Source::Mirror => "GitHub fallback",
++            Source::Official => "Official GitHub",
+         }
+     }
+ 
+     fn latest_api(self) -> String {
+         match self {
+             Source::GitHub => format!("https://api.github.com/repos/{REPO}/releases/latest"),
+-            Source::Mirror => "https://git.gtahub.st/api/v1/repos/skuza/vodka/releases/latest".to_owned(),
++            Source::Mirror => format!("https://api.github.com/repos/{REPO}/releases/latest"),
++            Source::Official => {
++                format!("https://api.github.com/repos/{OFFICIAL_REPO}/releases/latest")
++            }
+         }
+     }
+ 
+     fn latest_page(self) -> String {
+         match self {
+             Source::GitHub => format!("https://github.com/{REPO}/releases/latest"),
+-            Source::Mirror => "https://git.gtahub.st/skuza/vodka/releases/latest".to_owned(),
++            Source::Mirror => format!("https://github.com/{REPO}/releases/latest"),
++            Source::Official => {
++                format!("https://github.com/{OFFICIAL_REPO}/releases/latest")
++            }
+         }
+     }
+ }
+@@ -70,6 +79,8 @@ pub struct UpdateInfo {
+     pub checksums_url: Option<String>,
+     /// Which release host this came from ("GitHub" or "git.gtahub.st").
+     pub source: String,
++    /// True when the official upstream release is newer than the Chinese one.
++    pub official: bool,
+ }
+ 
+ #[derive(Clone, Debug, Serialize)]
+@@ -243,7 +254,6 @@ fn allowed_update_url(url: &str) -> bool {
+             | "objects.githubusercontent.com"
+             | "release-assets.githubusercontent.com"
+             | "uploads.github.com"
+-            | "git.gtahub.st"
+     )
+ }
+ 
+@@ -277,13 +287,31 @@ fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
+     PathBuf::from(os)
+ }
+ 
+-/// The latest release, from GitHub or, when GitHub fails, from the mirror.
++/// The newest release available from either the Chinese channel or official GitHub.
+ pub fn check() -> Result<UpdateInfo> {
+-    match check_source(Source::GitHub) {
+-        Ok(info) => Ok(info),
+-        Err(github) => check_source(Source::Mirror).map_err(|mirror| {
+-            anyhow!("Could not check for updates. GitHub: {github:#}. git.gtahub.st: {mirror:#}")
+-        }),
++    let localized = check_source(Source::GitHub).or_else(|github| {
++        check_source(Source::Mirror).map_err(|mirror| {
++            anyhow!("Could not check for updates. Primary route: {github:#}. Fallback route: {mirror:#}")
++        })
++    });
++    let official = check_source(Source::Official);
++    match (localized, official) {
++        (Ok(localized), Ok(official)) => Ok(preferred_release(localized, official)),
++        (Ok(localized), Err(_)) => Ok(localized),
++        (Err(_), Ok(official)) => Ok(official),
++        (Err(localized), Err(official)) => Err(anyhow!(
++            "Could not check for updates. Localized channel: {localized:#}. Official channel: {official:#}"
++        )),
++    }
++}
++
++fn preferred_release(localized: UpdateInfo, official: UpdateInfo) -> UpdateInfo {
++    if official.update_available
++        && is_newer(&localized.latest_version, &official.latest_version)
++    {
++        official
++    } else {
++        localized
+     }
+ }
+ 
+@@ -344,6 +372,7 @@ fn check_source(source: Source) -> Result<UpdateInfo> {
+         asset_size: asset.map(|a| a.size),
+         checksums_url: checksums.map(|a| a.browser_download_url.clone()),
+         source: name.to_owned(),
++        official: source == Source::Official,
+     })
+ }
+ 
+@@ -694,11 +723,11 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path) -> Res
+         // version from the mirror, verified against the mirror's checksums.
+         Err(github) if info.source == Source::GitHub.name() => {
+             let mirror = check_source(Source::Mirror).map_err(|e| {
+-                anyhow!("Download from GitHub failed ({github:#}); the mirror could not be reached either ({e:#})")
++                anyhow!("Download from the primary route failed ({github:#}); the fallback route could not be reached either ({e:#})")
+             })?;
+             ensure!(
+                 mirror.latest_version == info.latest_version,
+-                "Download from GitHub failed ({github:#}); the mirror does not have v{} yet",
++                "Download from the primary route failed ({github:#}); the fallback route does not have v{} yet",
+                 info.latest_version
+             );
+             download_verified_zip(app, &client, &mirror, &install_dir)?
+@@ -823,6 +852,40 @@ mod tests {
+         assert!(is_newer("0.5.5+win64", "v0.6.0"));
+     }
+ 
++    fn update_info(version: &str, official: bool) -> UpdateInfo {
++        UpdateInfo {
++            current_version: CURRENT_VERSION.to_owned(),
++            latest_version: version.to_owned(),
++            update_available: is_newer(CURRENT_VERSION, version),
++            release_name: version.to_owned(),
++            release_url: String::new(),
++            notes: String::new(),
++            asset_url: Some(String::from("https://github.com/release.zip")),
++            asset_size: Some(1),
++            checksums_url: Some(String::from("https://github.com/SHA256SUMS.txt")),
++            source: if official { "Official GitHub" } else { "GitHub" }.to_owned(),
++            official,
++        }
++    }
++
++    #[test]
++    fn newer_official_release_takes_precedence_over_a_stale_localized_release() {
++        let localized = update_info("0.6.3", false);
++        let official = update_info("99.6.4", true);
++        let preferred = preferred_release(localized, official);
++        assert_eq!(preferred.latest_version, "99.6.4");
++        assert!(preferred.official);
++    }
++
++    #[test]
++    fn localized_release_is_kept_when_it_matches_or_beats_official() {
++        let localized = update_info("100.6.3", false);
++        let official = update_info("99.6.3", true);
++        let preferred = preferred_release(localized, official);
++        assert_eq!(preferred.latest_version, "100.6.3");
++        assert!(!preferred.official);
++    }
++
+     #[test]
+     fn parses_sha256sums_lines() {
+         let hash = "6d8e088e9e26c112fccf49f4655b974637f537947412da59fe8942ec71a720ae";
+@@ -940,7 +1003,7 @@ mod tests {
+             "https://objects.githubusercontent.com/abc/vodka-win64.zip"
+         ));
+         assert!(!allowed_update_url("http://github.com/skuza-oss/vodka"));
+-        assert!(allowed_update_url(
++        assert!(!allowed_update_url(
+             "https://git.gtahub.st/attachments/0b5a598c-ceb8-453a-b96b-795148bcf850"
+         ));
+         assert!(!allowed_update_url("https://git.gtahub.st.evil.example/x.zip"));
+@@ -952,7 +1015,7 @@ mod tests {
+     #[ignore]
+     fn mirror_release_is_usable() {
+         let info = check_source(Source::Mirror).expect("mirror answers");
+-        assert_eq!(info.source, "git.gtahub.st");
++        assert_eq!(info.source, "GitHub fallback");
+         assert!(info.asset_url.as_deref().is_some_and(allowed_update_url));
+         assert!(info.checksums_url.as_deref().is_some_and(allowed_update_url));
+         println!("mirror latest v{} {:?}", info.latest_version, info.asset_url);

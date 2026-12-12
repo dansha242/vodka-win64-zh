@@ -57,6 +57,12 @@ if ($LASTEXITCODE -ne 0) {
   throw 'Could not apply the localized in-game menu patch'
 }
 
+$updaterPatch = Join-Path $PSScriptRoot '..\patches\dual-channel-updater.patch'
+& git -C $SourceRoot apply --whitespace=nowarn $updaterPatch
+if ($LASTEXITCODE -ne 0) {
+  throw 'Could not apply the dual-channel updater patch'
+}
+
 $main = Read-Text $mainPath
 if (-not $main.Contains("from './zh-overlay'")) {
   Replace-Required $mainPath `
@@ -67,10 +73,15 @@ if (-not $main.Contains("from './zh-overlay'")) {
 
 $main = Read-Text $mainPath
 if (-not $main.Contains('installChineseOverlay()')) {
-  Replace-Required $mainPath `
-    "  setLanguage(config.language)`n  syncShellTranslations()`n" `
-    "  setLanguage(config.language)`n  syncShellTranslations()`n  installChineseOverlay()`n" `
-    'main.ts overlay initialization'
+  $newInit = "  await setLanguage(config.language, boot.systemLanguage).catch(() => setLanguage('en', null))`n"
+  $oldInit = "  setLanguage(config.language)`n  syncShellTranslations()`n"
+  if ($main.Contains($newInit)) {
+    Replace-Required $mainPath $newInit ($newInit + "  installChineseOverlay()`n") 'main.ts overlay initialization'
+  } elseif ($main.Contains($oldInit)) {
+    Replace-Required $mainPath $oldInit ($oldInit + "  installChineseOverlay()`n") 'main.ts overlay initialization'
+  } else {
+    throw 'Could not apply overlay: main.ts overlay initialization'
+  }
 }
 
 $main = Read-Text $mainPath
@@ -130,6 +141,24 @@ $main = $main.Replace(
   [System.StringComparison]::Ordinal
 )
 Write-Text $mainPath $main
+
+$localePath = Join-Path $SourceRoot 'launcher\src\locales\zh-CN.ts'
+if (Test-Path -LiteralPath $localePath -PathType Leaf) {
+  $locale = Read-Text $localePath
+  foreach ($pair in @(
+    @('"Game Default (TAAU)": "游戏默认 (TAAU)"', '"Game Default (TAAU)": "游戏默认（TAAU）"'),
+    @(
+      '"Native PC Actions": "原生 PC 操作",',
+      ('"Native PC Actions": "原生 PC 操作",' + "`n" + '  "Native action": "原生操作",')
+    ),
+    @('"Texture distance, HD models": "纹理显示距离（HD 模型）"', '"Texture distance, HD models": "纹理显示距离（高清模型）"'),
+    @('"Texture distance, lone HD": "纹理显示距离（独立 HD）"', '"Texture distance, lone HD": "纹理显示距离（独立高清）"'),
+    @('"VODKA v{0} — check for updates (GitHub, mirror git.gtahub.st)": "VODKA v{0} · 检查更新（GitHub 或 git.gtahub.st 镜像）"', '"VODKA v{0} — check for updates (GitHub, mirror git.gtahub.st)": "VODKA v{0} · 检查更新（中文更新通道）"')
+  )) {
+    $locale = $locale.Replace($pair[0], $pair[1], [System.StringComparison]::Ordinal)
+  }
+  Write-Text $localePath $locale
+}
 
 $updater = Read-Text $updaterPath
 $updater = $updater.Replace(

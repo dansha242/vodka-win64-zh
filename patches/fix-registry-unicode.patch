@@ -1,18 +1,8 @@
-diff --git a/launcher/src-tauri/Cargo.toml b/launcher/src-tauri/Cargo.toml
-index 730dd0b..185d3f7 100644
---- a/launcher/src-tauri/Cargo.toml
-+++ b/launcher/src-tauri/Cargo.toml
-@@ -20,4 +20,4 @@ tempfile = "3"
- zip = { version = "4", default-features = false, features = ["deflate"] }
- 
- [target.'cfg(windows)'.dependencies]
--windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_SystemInformation", "Wdk_System_SystemServices"] }
-+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_System_Registry", "Win32_System_SystemInformation", "Wdk_System_SystemServices"] }
 diff --git a/launcher/src-tauri/src/pcsetup.rs b/launcher/src-tauri/src/pcsetup.rs
-index 866ff5f..3747b9d 100644
+index 23b1364f36abf92430097b898bd2417aa599edcb..e3a04419dd05e90696a7dec1e1be167c98579c01 100644
 --- a/launcher/src-tauri/src/pcsetup.rs
 +++ b/launcher/src-tauri/src/pcsetup.rs
-@@ -82,12 +82,116 @@ fn run(program: &str, args: &[&str]) -> Option<String> {
+@@ -81,12 +81,116 @@ fn run(program: &str, args: &[&str]) -> Option<String> {
      Some(String::from_utf8_lossy(&out.stdout).into_owned())
  }
  
@@ -130,8 +120,8 @@ index 866ff5f..3747b9d 100644
  fn parse_reg_value(text: &str, name: &str) -> Option<String> {
      text.lines().find_map(|line| {
          let line = line.trim();
-@@ -908,6 +1012,30 @@ mod tests {
-         assert_eq!(parse_reg_value(text, "F:\\Games\\vodka.exe").as_deref(), Some("GpuPreference=2;"));
+@@ -1024,6 +1128,31 @@ mod tests {
+         assert_eq!(parse_reg_value(&text, "PagingFiles").as_deref(), Some(data));
      }
  
 +    #[test]
@@ -158,6 +148,7 @@ index 866ff5f..3747b9d 100644
 +            Some("c:\\pagefile.sys 0 0\\0D:\\pagefile.sys 0 0")
 +        );
 +    }
++
      #[test]
-     fn nvidia_versions_come_from_the_umd_version() {
-         // 32.0.15.7216
+     fn gpu_preference_matches_whole_fields_and_preserves_other_settings() {
+         let current = "AutoHDREnable=1;GpuPreference=1;Other=ゲーム;GpuPreference=1;";

@@ -852,6 +852,7 @@ Object.assign(EXACT, {
   "VODKA by skuza": "VODKA by skuza",
   "VODKA update": "VODKA 更新",
   "Update & Restart": "更新并重启",
+  "Official VODKA release available; installing will replace the Chinese-enhanced launcher with the official version.": "官网已发布新版；安装后会替换中文增强启动器，恢复为官方原版。",
   "Check updates": "检查更新",
   "Check for updates (Chinese release channel)": "检查更新（中文更新通道）",
   " — check for updates (Chinese release channel)": " — 检查更新（中文更新通道）",
