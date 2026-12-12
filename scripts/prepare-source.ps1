@@ -77,7 +77,7 @@ $oldOfficialRail = (@'
 $newOfficialRail = (@'
     } else if (updateInfo?.official) {
       railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Chinese build pending')}</span>`
-      railBtn.title = t('Official VODKA v{0} is available. The Chinese build is being prepared.', updateInfo.latestVersion)
+      railBtn.title = t('Official VODKA v{0} is available. The Chinese build has not been published yet.', updateInfo.latestVersion)
     } else if (updateInfo?.updateAvailable) {
       railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Update v{0}', updateInfo.latestVersion)}</span>`
       railBtn.title = t('VODKA v{0} is available — click to install', updateInfo.latestVersion)
@@ -94,11 +94,12 @@ $newOfficialBanner = (@'
     banner.innerHTML = `
       <div class="update-banner-head">
         <div class="update-banner-copy">
-          <strong>${tx('Official VODKA v{0} is available. The Chinese build is being prepared.', updateInfo.latestVersion)}</strong>
-          <small>${tx('Official English updates are not installed by this launcher. Please check again shortly.')}</small>
+          <strong>${tx('Official VODKA v{0} is available. The Chinese build has not been published yet.', updateInfo.latestVersion)}</strong>
+          <small>${tx('If automatic publishing has not started, open GitHub Actions to check or start the build. This launcher will not install the English package.')}</small>
         </div>
         <div class="update-banner-actions">
           <button type="button" class="btn sm ghost" data-action="dismiss-update">${tx('Later')}</button>
+          <button type="button" class="btn sm" data-action="open-link" data-link="vodka-zh-actions">${tx('Build status')}</button>
           <button type="button" class="btn sm primary" data-action="check-update">${tx('Recheck')}</button>
         </div>
       </div>`
@@ -198,24 +199,46 @@ if (Test-Path -LiteralPath $localePath -PathType Leaf) {
   $locale = Read-Text $localePath
   foreach ($pair in @(
     @('"Game Default (TAAU)": "游戏默认 (TAAU)"', '"Game Default (TAAU)": "游戏默认（TAAU）"'),
-    @(
-      '"Native PC Actions": "原生 PC 操作",',
-      ('"Native PC Actions": "原生 PC 操作",' + "`n" + '  "Native action": "原生操作",')
-    ),
     @('"Texture distance, HD models": "纹理显示距离（HD 模型）"', '"Texture distance, HD models": "纹理显示距离（高清模型）"'),
     @('"Texture distance, lone HD": "纹理显示距离（独立 HD）"', '"Texture distance, lone HD": "纹理显示距离（独立高清）"'),
+    @(
+      '还需按住 RightStickMouse（默认 Alt）',
+      '还需按住右摇杆鼠标模式（默认 Alt）'
+    ),
+    @(
+      '"Save extra details in launcher.log after a GPU crash. May reduce performance.": "GPU 崩溃时将更多信息保存到 launcher.log。可能会降低性能。"',
+      '"Save extra details in launcher.log after a GPU crash. May reduce performance.": "GPU 崩溃时会将更多信息写入启动器日志。可能会降低性能。"'
+    ),
+    @(
+      '"AMD shader compiler crashed (0xC0000005). Update your Radeon driver. If it happens again, share launcher.log.": "AMD 着色器编译器崩溃（0xC0000005）。请更新 Radeon 驱动程序。如果再次崩溃，请分享 launcher.log。"',
+      '"AMD shader compiler crashed (0xC0000005). Update your Radeon driver. If it happens again, share launcher.log.": "AMD 着色器编译器崩溃（0xC0000005）。请更新 Radeon 驱动程序。如果再次崩溃，请分享启动器日志。"'
+    ),
+    @(
+      '"Crash (0xC0000005 in AMD shader compiler): Update your AMD Radeon driver, try Series S, and share launcher.log if the crash repeats.": "AMD 着色器编译器崩溃（0xC0000005）。请更新 AMD Radeon 驱动程序并尝试使用 Series S 配置。如果再次崩溃，请分享 launcher.log。"',
+      '"Crash (0xC0000005 in AMD shader compiler): Update your AMD Radeon driver, try Series S, and share launcher.log if the crash repeats.": "AMD 着色器编译器崩溃（0xC0000005）。请更新 AMD Radeon 驱动程序并尝试使用 Series S 配置。如果再次崩溃，请分享启动器日志。"'
+    ),
     @(
       '"VODKA v{0} is available": "VODKA v{0} 已发布",',
       ('"VODKA v{0} is available": "VODKA v{0} 已发布",' + "`n" +
         '  "Chinese build pending": "中文版准备中",' + "`n" +
-        '  "Official VODKA v{0} is available. The Chinese build is being prepared.": "官方 VODKA v{0} 已发布，中文增强版正在自动构建。",' + "`n" +
-        '  "Official English updates are not installed by this launcher. Please check again shortly.": "本启动器不会安装英文官方更新，请稍后重新检查。",')
+        '  "Official VODKA v{0} is available. The Chinese build has not been published yet.": "官方 VODKA v{0} 已发布，中文增强版尚未发布。",' + "`n" +
+        '  "Build status": "构建状态",' + "`n" +
+        '  "If automatic publishing has not started, open GitHub Actions to check or start the build. This launcher will not install the English package.": "自动构建若未启动，可打开在线构建页查看状态或手动运行；本启动器不会安装英文包。",')
     ),
     @('"VODKA v{0} — check for updates (GitHub, mirror git.gtahub.st)": "VODKA v{0} · 检查更新（GitHub 或 git.gtahub.st 镜像）"', '"VODKA v{0} — check for updates (GitHub, mirror git.gtahub.st)": "VODKA v{0} · 检查更新（中文更新通道）"')
   )) {
     $locale = $locale.Replace($pair[0], $pair[1], [System.StringComparison]::Ordinal)
   }
   Write-Text $localePath $locale
+}
+
+$mainRsPath = Join-Path $SourceRoot 'launcher\src-tauri\src\main.rs'
+$mainRs = Read-Text $mainRsPath
+$linkAnchor = '    ("larpcity-releases", "https://github.com/larpcity/larp/releases"),'
+$linkWithBuildStatus = $linkAnchor + "`n" +
+  '    ("vodka-zh-actions", "https://github.com/dansha242/vodka-win64-zh/actions/workflows/release.yml"),'
+if (-not $mainRs.Contains('("vodka-zh-actions"')) {
+  Replace-Required $mainRsPath $linkAnchor $linkWithBuildStatus 'main.rs Chinese build status link'
 }
 
 $updater = Read-Text $updaterPath
@@ -270,66 +293,6 @@ $updater = $updater.Replace(
   [System.StringComparison]::Ordinal
 )
 Write-Text $updaterPath $updater
-
-$preferredRelease = (@'
-fn preferred_release(localized: UpdateInfo, official: UpdateInfo) -> UpdateInfo {
-    if official.update_available
-        && is_newer(&localized.latest_version, &official.latest_version)
-    {
-        official
-    } else {
-        localized
-    }
-}
-'@).Replace("`r`n", "`n")
-$localizedOnlyRelease = $preferredRelease + (@'
-
-fn ensure_localized_release(info: &UpdateInfo) -> Result<()> {
-    ensure!(
-        !info.official,
-        "Official VODKA v{} is available, but the Chinese build is still being prepared. Check again shortly; the official English package will not be installed.",
-        info.latest_version
-    );
-    Ok(())
-}
-'@).Replace("`r`n", "`n")
-Replace-Required $updaterPath $preferredRelease $localizedOnlyRelease 'updater localized-only guard'
-
-$updateReady = (@'
-    let info = check()?;
-    if !info.update_available {
-        bail!("VODKA v{} is already up to date", info.current_version);
-    }
-
-    let current_exe = std::env::current_exe().context("Locating current launcher executable")?;
-'@).Replace("`r`n", "`n")
-$updateReadyLocalizedOnly = (@'
-    let info = check()?;
-    if !info.update_available {
-        bail!("VODKA v{} is already up to date", info.current_version);
-    }
-
-    ensure_localized_release(&info)?;
-
-    let current_exe = std::env::current_exe().context("Locating current launcher executable")?;
-'@).Replace("`r`n", "`n")
-Replace-Required $updaterPath $updateReady $updateReadyLocalizedOnly 'updater official install rejection'
-
-$shaTest = (@'
-    #[test]
-    fn parses_sha256sums_lines() {
-'@).Replace("`r`n", "`n")
-$shaTestWithGuard = (@'
-    #[test]
-    fn official_release_is_reported_but_not_installable() {
-        assert!(ensure_localized_release(&update_info("99.6.4", true)).is_err());
-        assert!(ensure_localized_release(&update_info("99.6.4", false)).is_ok());
-    }
-
-    #[test]
-    fn parses_sha256sums_lines() {
-'@).Replace("`r`n", "`n")
-Replace-Required $updaterPath $shaTest $shaTestWithGuard 'updater localized-only test'
 
 if (-not (Read-Text $updaterPath).Contains("pub const REPO: &str = `"$ReleaseRepo`";")) {
   throw 'Could not point the updater at the Chinese release repository'

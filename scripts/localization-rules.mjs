@@ -18,7 +18,7 @@ const ALLOWED_WORDS = new Set([
   'VODKA', 'LarpCity', 'AppData', 'GTA', 'VI', 'PC',
   'DLSS', 'FSR', 'XeSS', 'TAAU', 'DLAA', 'CAS', 'RCAS', 'FG', 'MFG', 'SR', 'RR',
   'Reflex', 'Streamline', 'FidelityFX', 'DirectStorage', 'Direct3D',
-  'D3D12', 'DXGI', 'DXIL', 'SDK', 'Agility', 'Core', 'INT8', 'FP16',
+  'D3D12', 'DXGI', 'DXIL', 'SDK', 'SDL', 'Agility', 'Core', 'INT8', 'FP16',
   'Tensor', 'NVIDIA', 'GeForce', 'RTX', 'GTX', 'AMD', 'Radeon', 'Intel',
   'Arc', 'Microsoft', 'Windows', 'Steam', 'Input', 'Discord',
   'RivaTuner', 'SCUF', 'PlayStation', 'Xbox', 'DualSense', 'XeLL',

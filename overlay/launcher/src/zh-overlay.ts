@@ -854,8 +854,9 @@ Object.assign(EXACT, {
   "Update & Restart": "更新并重启",
   "Official VODKA release available; installing will replace the Chinese-enhanced launcher with the official version.": "官网已发布新版；安装后会替换中文增强启动器，恢复为官方原版。",
   "Chinese build pending": "中文版准备中",
-  "Official VODKA v{0} is available. The Chinese build is being prepared.": "官方 VODKA v{0} 已发布，中文增强版正在自动构建。",
-  "Official English updates are not installed by this launcher. Please check again shortly.": "本启动器不会安装英文官方更新，请稍后重新检查。",
+  "Official VODKA v{0} is available. The Chinese build has not been published yet.": "官方 VODKA v{0} 已发布，中文增强版尚未发布。",
+  "Build status": "构建状态",
+  "If automatic publishing has not started, open GitHub Actions to check or start the build. This launcher will not install the English package.": "自动构建若未启动，可打开在线构建页查看状态或手动运行；本启动器不会安装英文包。",
   "Check updates": "检查更新",
   "Check for updates (Chinese release channel)": "检查更新（中文更新通道）",
   " — check for updates (Chinese release channel)": " — 检查更新（中文更新通道）",
@@ -1464,8 +1465,8 @@ Object.assign(EXACT, {
 
 DYNAMIC_RULES.push(
   {
-    match: /^Official VODKA (v[0-9.]+) is available, but the Chinese build is still being prepared\. Check again shortly; the official English package will not be installed\.$/,
-    replace: m => `官方 VODKA ${m[1]} 已发布，中文增强版仍在构建。请稍后重新检查；不会安装英文官方包。`,
+    match: /^Official VODKA (v[0-9.]+) is available, but the Chinese build has not been published yet\. This launcher will not install the English package\.$/,
+  replace: m => `官方 VODKA ${m[1]} 已发布，中文增强版尚未发布。请检查中文构建状态；不会安装英文官方包。`,
   },
   {
     match: /^VODKA (v[0-9.]+) — check for updates \(Chinese release channel\)$/,

@@ -15,9 +15,9 @@ const requiredFragments = [
   'VODKA shader files, no foreign shader packs',
   '· newest',
   'Chinese build pending',
-  'Official VODKA v{0} is available. The Chinese build is being prepared.',
-  'Official English updates are not installed by this launcher. Please check again shortly.',
-  'official English package will not be installed',
+  'Official VODKA v{0} is available. The Chinese build has not been published yet.',
+  'If automatic publishing has not started, open GitHub Actions to check or start the build.',
+  'but the Chinese build has not been published',
 ]
 
 for (const fragment of requiredFragments) {
@@ -25,3 +25,7 @@ for (const fragment of requiredFragments) {
     assert.ok(overlay.includes(fragment), `missing overlay coverage for ${fragment}`)
   })
 }
+
+test('does not claim a build is running without checking the workflow', () => {
+  assert.equal(overlay.includes('中文增强版正在自动构建'), false)
+})
