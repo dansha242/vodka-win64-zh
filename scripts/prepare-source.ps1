@@ -46,22 +46,73 @@ foreach ($required in @($mainPath, $updaterPath, $workspacePath, $overlayPath)) 
 Copy-Item -LiteralPath $overlayPath -Destination $overlayDest -Force
 
 $registryPatch = Join-Path $PSScriptRoot '..\patches\fix-registry-unicode.patch'
-& git -C $SourceRoot apply --whitespace=nowarn $registryPatch
+& git -C $SourceRoot apply --recount --whitespace=nowarn $registryPatch
 if ($LASTEXITCODE -ne 0) {
   throw 'Could not apply the Unicode registry-reader patch'
 }
 
 $menuPatch = Join-Path $PSScriptRoot '..\patches\localize-ingame-menu.patch'
-& git -C $SourceRoot apply --whitespace=nowarn $menuPatch
+& git -C $SourceRoot apply --recount --whitespace=nowarn $menuPatch
 if ($LASTEXITCODE -ne 0) {
   throw 'Could not apply the localized in-game menu patch'
 }
 
 $updaterPatch = Join-Path $PSScriptRoot '..\patches\dual-channel-updater.patch'
-& git -C $SourceRoot apply --whitespace=nowarn $updaterPatch
+& git -C $SourceRoot apply --recount --whitespace=nowarn $updaterPatch
 if ($LASTEXITCODE -ne 0) {
   throw 'Could not apply the dual-channel updater patch'
 }
+
+$typesPath = Join-Path $SourceRoot 'launcher\src\types.ts'
+$sourceType = "  checksumsUrl: string | null`n  source?: string`n}"
+$officialType = "  checksumsUrl: string | null`n  source?: string`n  official: boolean`n}"
+Replace-Required $typesPath $sourceType $officialType 'types.ts official update flag'
+
+$oldOfficialRail = (@'
+    } else if (updateInfo?.updateAvailable) {
+      railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Update v{0}', updateInfo.latestVersion)}</span>`
+      railBtn.title = t('VODKA v{0} is available — click to install', updateInfo.latestVersion)
+    } else {
+'@).Replace("`r`n", "`n")
+$newOfficialRail = (@'
+    } else if (updateInfo?.official) {
+      railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Chinese build pending')}</span>`
+      railBtn.title = t('Official VODKA v{0} is available. The Chinese build is being prepared.', updateInfo.latestVersion)
+    } else if (updateInfo?.updateAvailable) {
+      railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Update v{0}', updateInfo.latestVersion)}</span>`
+      railBtn.title = t('VODKA v{0} is available — click to install', updateInfo.latestVersion)
+    } else {
+'@).Replace("`r`n", "`n")
+Replace-Required $mainPath $oldOfficialRail $newOfficialRail 'main.ts official build rail state'
+
+$oldOfficialBanner = (@'
+  if (updateInfo?.updateAvailable) {
+    const sizeText = updateInfo.assetSize ? ` · ${formatBytes(updateInfo.assetSize)}` : ''
+'@).Replace("`r`n", "`n")
+$newOfficialBanner = (@'
+  if (updateInfo?.official) {
+    banner.innerHTML = `
+      <div class="update-banner-head">
+        <div class="update-banner-copy">
+          <strong>${tx('Official VODKA v{0} is available. The Chinese build is being prepared.', updateInfo.latestVersion)}</strong>
+          <small>${tx('Official English updates are not installed by this launcher. Please check again shortly.')}</small>
+        </div>
+        <div class="update-banner-actions">
+          <button type="button" class="btn sm ghost" data-action="dismiss-update">${tx('Later')}</button>
+          <button type="button" class="btn sm primary" data-action="check-update">${tx('Recheck')}</button>
+        </div>
+      </div>`
+    return
+  }
+
+  if (updateInfo?.updateAvailable) {
+    const sizeText = updateInfo.assetSize ? ` · ${formatBytes(updateInfo.assetSize)}` : ''
+'@).Replace("`r`n", "`n")
+Replace-Required $mainPath $oldOfficialBanner $newOfficialBanner 'main.ts official build pending banner'
+
+$manualReopen = '  if (manual && updateInfo?.updateAvailable && updateDismissed) {'
+$manualReopenLocalized = '  if (manual && updateInfo?.updateAvailable && updateDismissed && !updateInfo.official) {'
+Replace-Required $mainPath $manualReopen $manualReopenLocalized 'main.ts pending update recheck'
 
 $main = Read-Text $mainPath
 if (-not $main.Contains("from './zh-overlay'")) {
@@ -153,6 +204,13 @@ if (Test-Path -LiteralPath $localePath -PathType Leaf) {
     ),
     @('"Texture distance, HD models": "纹理显示距离（HD 模型）"', '"Texture distance, HD models": "纹理显示距离（高清模型）"'),
     @('"Texture distance, lone HD": "纹理显示距离（独立 HD）"', '"Texture distance, lone HD": "纹理显示距离（独立高清）"'),
+    @(
+      '"VODKA v{0} is available": "VODKA v{0} 已发布",',
+      ('"VODKA v{0} is available": "VODKA v{0} 已发布",' + "`n" +
+        '  "Chinese build pending": "中文版准备中",' + "`n" +
+        '  "Official VODKA v{0} is available. The Chinese build is being prepared.": "官方 VODKA v{0} 已发布，中文增强版正在自动构建。",' + "`n" +
+        '  "Official English updates are not installed by this launcher. Please check again shortly.": "本启动器不会安装英文官方更新，请稍后重新检查。",')
+    ),
     @('"VODKA v{0} — check for updates (GitHub, mirror git.gtahub.st)": "VODKA v{0} · 检查更新（GitHub 或 git.gtahub.st 镜像）"', '"VODKA v{0} — check for updates (GitHub, mirror git.gtahub.st)": "VODKA v{0} · 检查更新（中文更新通道）"')
   )) {
     $locale = $locale.Replace($pair[0], $pair[1], [System.StringComparison]::Ordinal)
@@ -212,6 +270,66 @@ $updater = $updater.Replace(
   [System.StringComparison]::Ordinal
 )
 Write-Text $updaterPath $updater
+
+$preferredRelease = (@'
+fn preferred_release(localized: UpdateInfo, official: UpdateInfo) -> UpdateInfo {
+    if official.update_available
+        && is_newer(&localized.latest_version, &official.latest_version)
+    {
+        official
+    } else {
+        localized
+    }
+}
+'@).Replace("`r`n", "`n")
+$localizedOnlyRelease = $preferredRelease + (@'
+
+fn ensure_localized_release(info: &UpdateInfo) -> Result<()> {
+    ensure!(
+        !info.official,
+        "Official VODKA v{} is available, but the Chinese build is still being prepared. Check again shortly; the official English package will not be installed.",
+        info.latest_version
+    );
+    Ok(())
+}
+'@).Replace("`r`n", "`n")
+Replace-Required $updaterPath $preferredRelease $localizedOnlyRelease 'updater localized-only guard'
+
+$updateReady = (@'
+    let info = check()?;
+    if !info.update_available {
+        bail!("VODKA v{} is already up to date", info.current_version);
+    }
+
+    let current_exe = std::env::current_exe().context("Locating current launcher executable")?;
+'@).Replace("`r`n", "`n")
+$updateReadyLocalizedOnly = (@'
+    let info = check()?;
+    if !info.update_available {
+        bail!("VODKA v{} is already up to date", info.current_version);
+    }
+
+    ensure_localized_release(&info)?;
+
+    let current_exe = std::env::current_exe().context("Locating current launcher executable")?;
+'@).Replace("`r`n", "`n")
+Replace-Required $updaterPath $updateReady $updateReadyLocalizedOnly 'updater official install rejection'
+
+$shaTest = (@'
+    #[test]
+    fn parses_sha256sums_lines() {
+'@).Replace("`r`n", "`n")
+$shaTestWithGuard = (@'
+    #[test]
+    fn official_release_is_reported_but_not_installable() {
+        assert!(ensure_localized_release(&update_info("99.6.4", true)).is_err());
+        assert!(ensure_localized_release(&update_info("99.6.4", false)).is_ok());
+    }
+
+    #[test]
+    fn parses_sha256sums_lines() {
+'@).Replace("`r`n", "`n")
+Replace-Required $updaterPath $shaTest $shaTestWithGuard 'updater localized-only test'
 
 if (-not (Read-Text $updaterPath).Contains("pub const REPO: &str = `"$ReleaseRepo`";")) {
   throw 'Could not point the updater at the Chinese release repository'

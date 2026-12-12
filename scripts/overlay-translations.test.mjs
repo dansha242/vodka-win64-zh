@@ -14,6 +14,10 @@ const requiredFragments = [
   'unrecognized extra file',
   'VODKA shader files, no foreign shader packs',
   '· newest',
+  'Chinese build pending',
+  'Official VODKA v{0} is available. The Chinese build is being prepared.',
+  'Official English updates are not installed by this launcher. Please check again shortly.',
+  'official English package will not be installed',
 ]
 
 for (const fragment of requiredFragments) {
