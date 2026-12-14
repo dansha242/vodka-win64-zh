@@ -4,7 +4,8 @@
 
 ## 工作方式
 
-- 每两小时检查一次官方最新 Release。
+- 每 5 分钟检查一次官方最新稳定 Release；发现新版本后自动构建并发布。
+- 修改发布工作流时会立即触发一次最新版本检查，便于修复同步逻辑后自动补齐遗漏版本。
 - 从官方标签构建启动器，并应用 `overlay/launcher/src/zh-overlay.ts`。
 - 下载同版本官方 `vodka-win64.zip`，保留官方 `vodka.exe`、运行库和着色器文件。
 - 只替换包内的 `vodka-launcher.exe`，重新生成 `SHA256SUMS.txt`。

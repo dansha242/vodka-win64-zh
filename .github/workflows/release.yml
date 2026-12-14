@@ -2,7 +2,14 @@ name: Build Chinese VODKA release
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    # Poll frequently because the upstream repository cannot dispatch a
+    # workflow in this repository without sharing a cross-repository token.
+    - cron: '*/5 * * * *'
+  push:
+    # Updating the release workflow is also the explicit request to rebuild
+    # the latest upstream version, so apply workflow fixes immediately.
+    paths:
+      - .github/workflows/release.yml
   workflow_dispatch:
     inputs:
       tag:
@@ -25,6 +32,7 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 120
 
     steps:
       - name: Check out release tooling
@@ -45,14 +53,25 @@ jobs:
             'X-GitHub-Api-Version' = '2022-11-28'
             'User-Agent' = 'vodka-win64-zh-release'
           }
-          $requested = $env:INPUT_TAG.Trim()
+          $requested = "$env:INPUT_TAG".Trim()
           if ($requested) {
             $upstream = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/skuza-oss/vodka/releases/tags/$requested"
           } else {
-            $upstream = Invoke-RestMethod -Headers $headers -Uri 'https://api.github.com/repos/skuza-oss/vodka/releases/latest'
+            # Read the list instead of /releases/latest so a concurrently
+            # published stable release is selected deterministically.
+            $releases = Invoke-RestMethod -Headers $headers -Uri 'https://api.github.com/repos/skuza-oss/vodka/releases?per_page=30'
+            $upstream = $releases |
+              Where-Object { -not $_.draft -and -not $_.prerelease } |
+              Sort-Object { [DateTimeOffset]$_.published_at } -Descending |
+              Select-Object -First 1
+            if (-not $upstream) {
+              throw 'No stable upstream VODKA release was found'
+            }
           }
 
           $tag = $upstream.tag_name
+          $upstreamAssets = @($upstream.assets | ForEach-Object name)
+          $upstreamReady = $upstreamAssets -contains 'vodka-win64.zip' -and $upstreamAssets -contains 'SHA256SUMS.txt'
           $existing = $null
           try {
             $existing = Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$tag"
@@ -64,7 +83,7 @@ jobs:
           if ($existing) { $assetNames = @($existing.assets | ForEach-Object name) }
           $complete = $assetNames -contains 'vodka-win64.zip' -and $assetNames -contains 'SHA256SUMS.txt'
           $force = $env:INPUT_FORCE -eq 'true'
-          $skip = $complete -and -not $force
+          $skip = (-not $upstreamReady) -or ($complete -and -not $force)
 
           [System.IO.File]::WriteAllText(
             (Join-Path $env:GITHUB_WORKSPACE 'upstream-notes.md'),
@@ -76,7 +95,9 @@ jobs:
           "prerelease=$($upstream.prerelease.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           "skip=$($skip.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
 
-          if ($skip) {
+          if (-not $upstreamReady) {
+            Write-Host "Upstream $tag is published but its release assets are not ready yet; retrying on the next run."
+          } elseif ($skip) {
             Write-Host "Chinese release $tag is already complete; skipping."
           } else {
             Write-Host "Building Chinese release $tag."
