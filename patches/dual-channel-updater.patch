@@ -137,6 +137,26 @@ index eaab0ee..2e53120 100644
  
      let current_exe = std::env::current_exe().context("Locating current launcher executable")?;
      let target = UpdateTarget {
+@@ -826,12 +826,19 @@ mod tests {
+         let runner = b"MZ...VODKA-BUILD-ID:123456789abc-20261212000000;";
+         for data in [b"manual backup".as_slice(), runner.as_slice()] {
+             fs::write(&old, data).unwrap();
+             cleanup_backup(&old);
+             assert_eq!(fs::read(&old).unwrap(), data);
+         }
+         fs::write(&old, [runner.as_slice(), b"launcher-config.json"].concat()).unwrap();
+         cleanup_backup(&old);
+         assert!(!old.exists());
++        let legacy_dev = b"MZ...VODKA-BUILD-ID:dev;";
++        fs::write(&old, [legacy_dev.as_slice(), b"launcher-config.json"].concat()).unwrap();
++        cleanup_backup(&old);
++        assert!(!old.exists());
++        fs::write(&old, legacy_dev).unwrap();
++        cleanup_backup(&old);
++        assert_eq!(fs::read(&old).unwrap(), legacy_dev);
+     }
+ 
+     #[test]
 @@ -964,6 +993,45 @@ mod tests {
          assert!(is_newer("0.5.5+win64", "v0.6.0"));
      }
@@ -223,6 +243,21 @@ index 3b3da4d..414f683 100644
      };
      Ok(eligible(source, fetch(source, suffix)?))
  }
+@@ -193,6 +193,11 @@ pub(super) fn launcher_backup(bytes: &[u8]) -> bool {
+ // A suffix alone does not prove this is a self-update artifact. The runner
+ // also carries a build ID, so require the launcher's config filename as well.
+ pub(super) fn launcher_backup(bytes: &[u8]) -> bool {
+     const CONFIG: &[u8] = b"launcher-config.json";
+-    build_stamp(bytes).is_ok() && bytes.windows(CONFIG.len()).any(|word| word == CONFIG)
++    const LEGACY_DEV: &[u8] = b"VODKA-BUILD-ID:dev;";
++    let stamped = build_stamp(bytes).is_ok()
++        || bytes.windows(LEGACY_DEV.len()).any(|word| word == LEGACY_DEV);
++    bytes.starts_with(b"MZ")
++        && stamped
++        && bytes.windows(CONFIG.len()).any(|word| word == CONFIG)
+ }
+ 
+ pub(super) fn verify_pair(tag: &str, core: &[u8], launcher: &[u8]) -> Result<()> {
 @@ -292,7 +292,7 @@ mod tests {
          assert!(info(mirror, fixture(mirror, tag), Some(tag)).is_ok());
          assert!(info(mirror, fixture(mirror, tag), Some("v0.5.1")).is_err());

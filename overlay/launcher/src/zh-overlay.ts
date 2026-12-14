@@ -1910,6 +1910,10 @@ DYNAMIC_RULES.push(
     match: /^(.+) hex$/,
     replace: m => `${translateCore(m[1])}十六进制值`,
   },
+  {
+    match: /^A launcher backup already exists at (.+)\. Close all VODKA windows, wait for the old launcher to exit, then reopen VODKA and retry\.$/,
+    replace: m => `启动器备份已存在于 ${m[1]}。请关闭所有 VODKA 窗口，等待旧启动器退出后重新打开 VODKA 并重试。`,
+  },
 );
 
 Object.assign(EXACT, {

@@ -148,9 +148,17 @@ jobs:
         if: steps.resolve.outputs.skip != 'true'
         shell: pwsh
         working-directory: src/launcher
+        env:
+          SOURCE_SHA: ${{ github.sha }}
         run: |
+          $ErrorActionPreference = 'Stop'
+          $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss')
+          $env:VODKA_BUILD_ID = "$($env:SOURCE_SHA.Substring(0, 12))-$stamp"
+          "VODKA_BUILD_ID=$env:VODKA_BUILD_ID" >> $env:GITHUB_ENV
           pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { throw "pnpm install failed with exit code $LASTEXITCODE" }
           pnpm tauri build --no-bundle
+          if ($LASTEXITCODE -ne 0) { throw "pnpm tauri build failed with exit code $LASTEXITCODE" }
 
       - name: Build localized core
         if: steps.resolve.outputs.skip != 'true'
@@ -160,9 +168,13 @@ jobs:
           SOURCE_SHA: ${{ github.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $stamp = Get-Date -Format 'yyyyMMddHHmmss'
-          $env:VODKA_BUILD_ID = "$($env:SOURCE_SHA.Substring(0, 12))-$stamp"
+          if (-not $env:VODKA_BUILD_ID) {
+            $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss')
+            $env:VODKA_BUILD_ID = "$($env:SOURCE_SHA.Substring(0, 12))-$stamp"
+            "VODKA_BUILD_ID=$env:VODKA_BUILD_ID" >> $env:GITHUB_ENV
+          }
           cargo build -p larp --release
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit code $LASTEXITCODE" }
 
       - name: Check localization completeness
         if: steps.resolve.outputs.skip != 'true'

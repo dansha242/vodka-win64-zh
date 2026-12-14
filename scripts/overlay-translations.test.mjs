@@ -18,6 +18,7 @@ const requiredFragments = [
   'Official VODKA v{0} is available. The Chinese build has not been published yet.',
   'If automatic publishing has not started, open GitHub Actions to check or start the build.',
   'but the Chinese build has not been published',
+  'A launcher backup already exists at',
 ]
 
 for (const fragment of requiredFragments) {

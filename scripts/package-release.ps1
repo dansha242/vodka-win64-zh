@@ -17,11 +17,29 @@ param(
 $ErrorActionPreference = 'Stop'
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
+function Get-VodkaBuildId([string]$Path) {
+  $bytes = [System.IO.File]::ReadAllBytes($Path)
+  $text = [System.Text.Encoding]::Latin1.GetString($bytes)
+  $ids = @([regex]::Matches($text, 'VODKA-BUILD-ID:([0-9a-f]{12}-\d{14});') |
+      ForEach-Object { $_.Groups[1].Value } |
+      Select-Object -Unique)
+  if ($ids.Count -ne 1) {
+    throw "Expected exactly one valid VODKA build ID in $Path, found $($ids.Count)"
+  }
+  return $ids[0]
+}
+
 if (-not (Test-Path -LiteralPath $LauncherExe -PathType Leaf)) {
   throw "Built launcher does not exist: $LauncherExe"
 }
 if (-not (Test-Path -LiteralPath $CoreExe -PathType Leaf)) {
   throw "Built localized core does not exist: $CoreExe"
+}
+
+$launcherBuildId = Get-VodkaBuildId $LauncherExe
+$coreBuildId = Get-VodkaBuildId $CoreExe
+if ($launcherBuildId -cne $coreBuildId) {
+  throw "Launcher and core build IDs do not match: launcher=$launcherBuildId core=$coreBuildId"
 }
 
 $output = [System.IO.Path]::GetFullPath($OutputRoot)
