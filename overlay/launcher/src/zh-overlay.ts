@@ -194,6 +194,7 @@ const EXACT: Record<string, string> = {
   "Installed but turned off": "已安装但未开启",
   "MFG-Unlocker: On": "MFG-Unlocker：开启",
   "DLSS Quality + DLSS FG 2× + Reflex": "DLSS 质量 + DLSS FG 2× + Reflex",
+  "DLSS Quality + DLSS FG 2× + Reflex + MFG-Unlocker": "DLSS 质量 + DLSS FG 2× + Reflex + MFG-Unlocker",
   "FSR Quality + FSR FG 2×": "FSR 质量 + FSR FG 2×",
   "Recommended settings": "推荐设置",
   "Recommended settings applied.": "已应用推荐设置。",
@@ -1573,6 +1574,18 @@ DYNAMIC_RULES.push(
   {
     match: /^NVIDIA GeForce (RTX [0-9]+) Laptop GPU$/,
     replace: m => `NVIDIA GeForce ${m[1]} 笔记本 GPU`,
+  },
+  {
+    match: /^RTX ([0-9]+(?: Ti| SUPER)?) Laptop GPU · ([0-9.]+) GiB 显存$/,
+    replace: m => `RTX ${m[1]} 笔记本 GPU · ${m[2]} GiB 显存`,
+  },
+  {
+    match: /^RTX ([0-9]+(?: Ti| SUPER)?) Laptop GPU$/,
+    replace: m => `RTX ${m[1]} 笔记本 GPU`,
+  },
+  {
+    match: /^(.+) 的更多操作$/,
+    replace: m => `${translateCore(m[1])} 的更多操作`,
   },
 );
 // Remaining semantic strings

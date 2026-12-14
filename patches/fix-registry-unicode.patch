@@ -1,19 +1,21 @@
-diff --git a/launcher/src-tauri/src/pcsetup.rs b/launcher/src-tauri/src/pcsetup.rs
-index 23b1364f36abf92430097b898bd2417aa599edcb..e3a04419dd05e90696a7dec1e1be167c98579c01 100644
---- a/launcher/src-tauri/src/pcsetup.rs
-+++ b/launcher/src-tauri/src/pcsetup.rs
-@@ -81,12 +81,116 @@ fn run(program: &str, args: &[&str]) -> Option<String> {
+diff --git a/launcher/src-tauri/src/platform/windows/checks.rs b/launcher/src-tauri/src/platform/windows/checks.rs
+index 5aa0744..2992368 100644
+--- a/launcher/src-tauri/src/platform/windows/checks.rs
++++ b/launcher/src-tauri/src/platform/windows/checks.rs
+@@ -18,12 +18,113 @@ pub(crate) fn run(program: &str, args: &[&str]) -> Option<String> {
      Some(String::from_utf8_lossy(&out.stdout).into_owned())
  }
  
 -/// The data of value `name` under `key` as `reg query` prints it.
-+#[cfg(windows)]
-+fn reg_value(key: &str, name: &str) -> Option<String> {
-+    use windows::core::HSTRING;
++/// The data of value `name` under `key`, read natively as Unicode.
+ pub(crate) fn reg_value(key: &str, name: &str) -> Option<String> {
+-    let text = run("reg.exe", &["query", key, "/v", name])?;
+-    parse_reg_value(&text, name)
 +    use windows::Win32::Foundation::ERROR_SUCCESS;
 +    use windows::Win32::System::Registry::{
 +        HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_VALUE_TYPE, RRF_RT_ANY, RegGetValueW,
 +    };
++    use windows::core::HSTRING;
 +
 +    let (hive, subkey): (HKEY, &str) = if let Some(subkey) = key.strip_prefix(r"HKLM\") {
 +        (HKEY_LOCAL_MACHINE, subkey)
@@ -95,11 +97,14 @@ index 23b1364f36abf92430097b898bd2417aa599edcb..e3a04419dd05e90696a7dec1e1be167c
 +                .join("\\0"),
 +        )
 +    } else {
-+        let end = units.iter().position(|&value| value == 0).unwrap_or(units.len());
++        let end = units
++            .iter()
++            .position(|&value| value == 0)
++            .unwrap_or(units.len());
 +        Some(String::from_utf16_lossy(&units[..end]))
 +    }
-+}
-+
+ }
+ 
 +fn decode_dword(data: &[u8], little_endian: bool) -> Option<String> {
 +    let bytes: [u8; 4] = data.get(..4)?.try_into().ok()?;
 +    let value = if little_endian {
@@ -110,20 +115,19 @@ index 23b1364f36abf92430097b898bd2417aa599edcb..e3a04419dd05e90696a7dec1e1be167c
 +    Some(format!("0x{value:x}"))
 +}
 +
-+#[cfg(not(windows))]
- fn reg_value(key: &str, name: &str) -> Option<String> {
-     let text = run("reg.exe", &["query", key, "/v", name])?;
-     parse_reg_value(&text, name)
- }
- 
-+#[cfg(any(not(windows), test))]
- fn parse_reg_value(text: &str, name: &str) -> Option<String> {
++#[cfg(test)]
+ pub(crate) fn parse_reg_value(text: &str, name: &str) -> Option<String> {
      text.lines().find_map(|line| {
          let line = line.trim();
-@@ -1024,6 +1128,31 @@ mod tests {
-         assert_eq!(parse_reg_value(&text, "PagingFiles").as_deref(), Some(data));
+@@ -582,3 +683,33 @@ pub(crate) fn apply(id: &str, config: &Config, root: &Path) -> Result<String> {
+         SetupFix::Shaders => crate::pcsetup::shaders::clean_shaders(config, root),
      }
- 
+ }
++
++#[cfg(test)]
++mod registry_reader_tests {
++    use super::*;
++
 +    #[test]
 +    fn registry_values_decode_as_strings_and_dwords() {
 +        let unicode = "D:\\启动器\\vodka.exe\0"
@@ -148,7 +152,4 @@ index 23b1364f36abf92430097b898bd2417aa599edcb..e3a04419dd05e90696a7dec1e1be167c
 +            Some("c:\\pagefile.sys 0 0\\0D:\\pagefile.sys 0 0")
 +        );
 +    }
-+
-     #[test]
-     fn gpu_preference_matches_whole_fields_and_preserves_other_settings() {
-         let current = "AutoHDREnable=1;GpuPreference=1;Other=ゲーム;GpuPreference=1;";
++}

@@ -68,33 +68,98 @@ $sourceType = "  checksumsUrl: string | null`n  source?: string`n}"
 $officialType = "  checksumsUrl: string | null`n  source?: string`n  official: boolean`n}"
 Replace-Required $typesPath $sourceType $officialType 'types.ts official update flag'
 
-$oldOfficialRail = (@'
-    } else if (updateInfo?.updateAvailable) {
-      railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Update v{0}', updateInfo.latestVersion)}</span>`
-      railBtn.title = t('VODKA v{0} is available — click to install', updateInfo.latestVersion)
-    } else {
-'@).Replace("`r`n", "`n")
-$newOfficialRail = (@'
-    } else if (updateInfo?.official) {
-      railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Chinese build pending')}</span>`
-      railBtn.title = t('Official VODKA v{0} is available. The Chinese build has not been published yet.', updateInfo.latestVersion)
-    } else if (updateInfo?.updateAvailable) {
-      railBtn.innerHTML = `<span class="dot live"></span><span class="rail-update-label">${tx('Update v{0}', updateInfo.latestVersion)}</span>`
-      railBtn.title = t('VODKA v{0} is available — click to install', updateInfo.latestVersion)
-    } else {
-'@).Replace("`r`n", "`n")
-Replace-Required $mainPath $oldOfficialRail $newOfficialRail 'main.ts official build rail state'
+$main = Read-Text $mainPath
+if (-not $main.Contains("from './zh-overlay'")) {
+  Replace-Required $mainPath `
+    "import { setLanguage, t } from './i18n'`n" `
+    "import { setLanguage, t } from './i18n'`nimport { installChineseOverlay } from './zh-overlay'`n" `
+    'main.ts Chinese overlay import'
+}
 
-$oldOfficialBanner = (@'
-  if (updateInfo?.updateAvailable) {
-    const sizeText = updateInfo.assetSize ? ` · ${formatBytes(updateInfo.assetSize)}` : ''
+$main = Read-Text $mainPath
+if (-not $main.Contains('installChineseOverlay()')) {
+  $initAnchor = "  await setLanguage(state.config.language, state.boot.systemLanguage).catch(() => setLanguage('en', null))`n"
+  Replace-Required $mainPath $initAnchor ($initAnchor + "  installChineseOverlay()`n") 'main.ts overlay initialization'
+}
+
+$updatesPath = Join-Path $SourceRoot 'launcher\src\updates.ts'
+$oldUpdateState = (@'
+  const info = state.updateInfo
+  const available = state.boot.platform?.updateMode !== 'manual' && info?.updateAvailable ? info : null
+  const version = state.boot.appVersion
+  const rail = el<HTMLButtonElement>('rail-update-btn')
+  if (rail) {
+    rail.disabled = state.updateInstalling
+    rail.classList.toggle('has-update', !!available)
+    const label = state.updateInstalling ? t('Updating…') : state.updateChecking ? t('Checking…')
+      : available ? t('Update v{0}', available.latestVersion) : t('Updates')
+    rail.innerHTML = `<bdi dir="ltr" class="rail-update-ver">v${esc(version)}</bdi><span class="rail-update-label">${esc(label)}</span>
+      ${available ? `<span class="compact-update">${icons.download}<bdi dir="ltr">v${esc(available.latestVersion)}</bdi></span>` : ''}`
+    rail.title = `VODKA v${version} · ${available ? t('Update v{0}', available.latestVersion) : label}`
+    rail.setAttribute('aria-label', rail.title)
+  }
 '@).Replace("`r`n", "`n")
-$newOfficialBanner = (@'
-  if (updateInfo?.official) {
+$newUpdateState = (@'
+  const info = state.updateInfo
+  const updateMode = state.boot.platform?.updateMode !== 'manual'
+  const pending = updateMode && info?.official && info.updateAvailable ? info : null
+  const available = updateMode && info?.updateAvailable && !info.official ? info : null
+  const notice = available ?? pending
+  const version = state.boot.appVersion
+  const rail = el<HTMLButtonElement>('rail-update-btn')
+  if (rail) {
+    rail.disabled = state.updateInstalling
+    rail.classList.toggle('has-update', !!notice)
+    const label = state.updateInstalling ? t('Updating…') : state.updateChecking ? t('Checking…')
+      : pending ? t('Chinese build pending')
+      : available ? t('Update v{0}', available.latestVersion) : t('Updates')
+    rail.innerHTML = `<bdi dir="ltr" class="rail-update-ver">v${esc(version)}</bdi><span class="rail-update-label">${esc(label)}</span>
+      ${notice ? `<span class="compact-update">${icons.download}<bdi dir="ltr">v${esc(notice.latestVersion)}</bdi></span>` : ''}`
+    rail.title = pending
+      ? t('Official VODKA v{0} is available. The Chinese build has not been published yet.', pending.latestVersion)
+      : `VODKA v${version} · ${available ? t('Update v{0}', available.latestVersion) : label}`
+    rail.setAttribute('aria-label', rail.title)
+  }
+'@).Replace("`r`n", "`n")
+Replace-Required $updatesPath $oldUpdateState $newUpdateState 'updates.ts official build rail state'
+
+$oldUpdateBanner = (@'
+  const banner = el('update-banner')
+  if (!banner) return
+  banner.hidden = !available || !state.ready || !!state.process?.active || state.updateInstalling ||
+    available.latestVersion === state.dismissedVersion
+  if (!available || banner.hidden) return
+  if (banner.dataset.version !== available.latestVersion) {
+    banner.dataset.version = available.latestVersion
     banner.innerHTML = `
       <div class="update-banner-head">
+        ${icons.download}
         <div class="update-banner-copy">
-          <strong>${tx('Official VODKA v{0} is available. The Chinese build has not been published yet.', updateInfo.latestVersion)}</strong>
+          <strong>${tx('VODKA {0} is available', available.latestVersion)}</strong>
+          <small>${esc(releaseSummary(available))}</small>
+        </div>
+        <div class="update-banner-actions">
+          <button type="button" class="btn sm ghost" data-action="dismiss-update">${tx('Later')}</button>
+          <button type="button" class="btn sm primary" data-action="review-update">${tx('Update')}</button>
+        </div>
+      </div>`
+  }
+  banner.querySelector<HTMLButtonElement>('[data-action="review-update"]')!.disabled = updateBusy() || state.updateChecking
+'@).Replace("`r`n", "`n")
+$newUpdateBanner = (@'
+  const banner = el('update-banner')
+  if (!banner) return
+  banner.hidden = !notice || !state.ready || !!state.process?.active || state.updateInstalling ||
+    notice.latestVersion === state.dismissedVersion
+  if (!notice || banner.hidden) return
+  if (banner.dataset.version !== notice.latestVersion) {
+    banner.dataset.version = notice.latestVersion
+    banner.innerHTML = pending
+      ? `
+      <div class="update-banner-head">
+        ${icons.refresh}
+        <div class="update-banner-copy">
+          <strong>${tx('Official VODKA v{0} is available. The Chinese build has not been published yet.', pending.latestVersion)}</strong>
           <small>${tx('If automatic publishing has not started, open GitHub Actions to check or start the build. This launcher will not install the English package.')}</small>
         </div>
         <div class="update-banner-actions">
@@ -103,96 +168,55 @@ $newOfficialBanner = (@'
           <button type="button" class="btn sm primary" data-action="check-update">${tx('Recheck')}</button>
         </div>
       </div>`
-    return
+      : `
+      <div class="update-banner-head">
+        ${icons.download}
+        <div class="update-banner-copy">
+          <strong>${tx('VODKA {0} is available', notice.latestVersion)}</strong>
+          <small>${esc(releaseSummary(notice))}</small>
+        </div>
+        <div class="update-banner-actions">
+          <button type="button" class="btn sm ghost" data-action="dismiss-update">${tx('Later')}</button>
+          <button type="button" class="btn sm primary" data-action="review-update">${tx('Update')}</button>
+        </div>
+      </div>`
   }
-
-  if (updateInfo?.updateAvailable) {
-    const sizeText = updateInfo.assetSize ? ` · ${formatBytes(updateInfo.assetSize)}` : ''
+  const reviewButton = banner.querySelector<HTMLButtonElement>('[data-action="review-update"]')
+  if (reviewButton) reviewButton.disabled = updateBusy() || state.updateChecking
 '@).Replace("`r`n", "`n")
-Replace-Required $mainPath $oldOfficialBanner $newOfficialBanner 'main.ts official build pending banner'
+Replace-Required $updatesPath $oldUpdateBanner $newUpdateBanner 'updates.ts official build pending banner'
 
-$manualReopen = '  if (manual && updateInfo?.updateAvailable && updateDismissed) {'
-$manualReopenLocalized = '  if (manual && updateInfo?.updateAvailable && updateDismissed && !updateInfo.official) {'
-Replace-Required $mainPath $manualReopen $manualReopenLocalized 'main.ts pending update recheck'
+$oldUpdateCheck = (@'
+    const info = await invoke<UpdateInfo>('check_update')
+    state.updateInfo = info
+    if (!state.dismissedVersion) {
+      try { state.dismissedVersion = localStorage.getItem(laterKey) ?? '' } catch { /* session only */ }
+    }
+    if (manual) showCheckResult(info.updateAvailable
+      ? t('VODKA {0} is available', info.latestVersion)
+      : t("You're up to date"))
+'@).Replace("`r`n", "`n")
+$newUpdateCheck = (@'
+    const info = await invoke<UpdateInfo>('check_update')
+    state.updateInfo = info
+    if (!state.dismissedVersion) {
+      try { state.dismissedVersion = localStorage.getItem(laterKey) ?? '' } catch { /* session only */ }
+    }
+    if (manual && info.updateAvailable && state.dismissedVersion === info.latestVersion) {
+      state.dismissedVersion = ''
+      try { localStorage.removeItem(laterKey) } catch { /* session only */ }
+    }
+    if (manual) showCheckResult(info.updateAvailable
+      ? info.official
+        ? t('Official VODKA v{0} is available. The Chinese build has not been published yet.', info.latestVersion)
+        : t('VODKA {0} is available', info.latestVersion)
+      : t("You're up to date"))
+'@).Replace("`r`n", "`n")
+Replace-Required $updatesPath $oldUpdateCheck $newUpdateCheck 'updates.ts official build check result'
 
-$main = Read-Text $mainPath
-if (-not $main.Contains("from './zh-overlay'")) {
-  Replace-Required $mainPath `
-    "import { open } from '@tauri-apps/plugin-dialog'`n" `
-    "import { open } from '@tauri-apps/plugin-dialog'`nimport { installChineseOverlay, translateText } from './zh-overlay'`n" `
-    'main.ts Chinese overlay import'
-}
-
-$main = Read-Text $mainPath
-if (-not $main.Contains('installChineseOverlay()')) {
-  $newInit = "  await setLanguage(config.language, boot.systemLanguage).catch(() => setLanguage('en', null))`n"
-  $oldInit = "  setLanguage(config.language)`n  syncShellTranslations()`n"
-  if ($main.Contains($newInit)) {
-    Replace-Required $mainPath $newInit ($newInit + "  installChineseOverlay()`n") 'main.ts overlay initialization'
-  } elseif ($main.Contains($oldInit)) {
-    Replace-Required $mainPath $oldInit ($oldInit + "  installChineseOverlay()`n") 'main.ts overlay initialization'
-  } else {
-    throw 'Could not apply overlay: main.ts overlay initialization'
-  }
-}
-
-$main = Read-Text $mainPath
-$main = $main.Replace(
-  "title: 'Select ' + (field?.label ?? 'MFG-Unlocker DLL'),",
-  "title: translateText('Select ' + (field?.label ?? 'MFG-Unlocker DLL')),",
-  [System.StringComparison]::Ordinal
-)
-$main = $main.Replace(
-  "filters: ext ? [{ name: ext.toUpperCase() + ' files', extensions: [ext] }] : undefined,",
-  "filters: ext ? [{ name: ext.toUpperCase() + ' 文件', extensions: [ext] }] : undefined,",
-  [System.StringComparison]::Ordinal
-)
-$main = $main.Replace(
-  "title: 'Import runtime files',",
-  "title: translateText('Import runtime files'),",
-  [System.StringComparison]::Ordinal
-)
-$main = $main.Replace(
-  "filters: [{ name: 'Runtime files', extensions: ['dll', 'zip', 'nupkg', 'txt'] }],",
-  "filters: [{ name: translateText('Runtime files'), extensions: ['dll', 'zip', 'nupkg', 'txt'] }],",
-  [System.StringComparison]::Ordinal
-)
-$main = $main.Replace(
-  'title: pkg ? `${pkg.title} — ${targetDir}` : `Runtime Directory — ${root}`,',
-  'title: pkg ? `${translateText(pkg.title)} — ${targetDir}` : `运行库目录 — ${root}`,',
-  [System.StringComparison]::Ordinal
-)
-$main = $main.Replace(
-  'title: `Runtime Directory — ${root}`,',
-  'title: `运行库目录 — ${root}`,',
-  [System.StringComparison]::Ordinal
-)
-$main = $main.Replace(
-  "const chosen = await open({ title: 'Select your LarpCity folder', directory: true, multiple: false })",
-  "const chosen = await open({ title: translateText('Select your LarpCity folder'), directory: true, multiple: false })",
-  [System.StringComparison]::Ordinal
-)
-$main = $main.Replace(
-  "          const when = src.newest ? new Date(src.newest * 1000).toLocaleString() : 'unknown date'",
-  "          const when = src.newest`n            ? new Date(src.newest * 1000).toLocaleString(config.language === 'zh-CN' ? 'zh-CN' : undefined)`n            : 'unknown date'",
-  [System.StringComparison]::Ordinal
-)
-$main = $main.Replace(
-  ' * Auto-Updater (GitHub Releases, git.gtahub.st mirror)',
-  ' * Auto-Updater (Chinese GitHub Releases channel)',
-  [System.StringComparison]::Ordinal
-)
-$main = $main.Replace(
-  '`VODKA v${version} — check for updates (GitHub, mirror git.gtahub.st)`',
-  '`VODKA v${version} — check for updates (Chinese release channel)`',
-  [System.StringComparison]::Ordinal
-)
-$main = $main.Replace(
-  'title="Check for updates (GitHub, mirror git.gtahub.st)"',
-  'title="Check for updates (Chinese release channel)"',
-  [System.StringComparison]::Ordinal
-)
-Write-Text $mainPath $main
+$oldUpdateDialog = "  if (!info?.updateAvailable || state.updateChecking || updateBusy() || document.querySelector('dialog.version-picker')) return"
+$newUpdateDialog = "  if (!info?.updateAvailable || info.official || state.updateChecking || updateBusy() || document.querySelector('dialog.version-picker')) return"
+Replace-Required $updatesPath $oldUpdateDialog $newUpdateDialog 'updates.ts official build install guard'
 
 $localePath = Join-Path $SourceRoot 'launcher\src\locales\zh-CN.ts'
 if (Test-Path -LiteralPath $localePath -PathType Leaf) {

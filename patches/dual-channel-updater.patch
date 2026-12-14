@@ -1,14 +1,20 @@
 diff --git a/launcher/src-tauri/src/updater.rs b/launcher/src-tauri/src/updater.rs
-index be75085..e71c746 100644
+index eaab0ee..2e53120 100644
 --- a/launcher/src-tauri/src/updater.rs
 +++ b/launcher/src-tauri/src/updater.rs
-@@ -20,36 +20,41 @@ mod history;
+@@ -20,7 +20,8 @@ mod history;
  mod install;
  pub use history::previous_releases;
  
 -pub const REPO: &str = "skuza-oss/vodka";
 +pub const REPO: &str = "dansha242/vodka-win64-zh";
 +pub const OFFICIAL_REPO: &str = "skuza-oss/vodka";
+ 
+ /// Read the release stamp without executing the configured runtime.
+ pub(crate) fn installed_build_id(path: &Path) -> Option<String> {
+@@ -38,34 +39,38 @@ pub(crate) fn installed_build_id(path: &Path) -> Option<String> {
+     Some(std::str::from_utf8(stamp).ok()?.trim_end_matches(';').to_owned())
+ }
  
 -/// Where releases are published. GitHub is asked first; the mirror on
 -/// git.gtahub.st (Forgejo, same release JSON shape) is used when GitHub
@@ -52,7 +58,7 @@ index be75085..e71c746 100644
          }
      }
  }
-@@ -72,8 +77,10 @@ pub struct UpdateInfo {
+@@ -88,8 +93,10 @@ pub struct UpdateInfo {
      pub asset_url: Option<String>,
      pub asset_size: Option<u64>,
      pub checksums_url: Option<String>,
@@ -64,7 +70,7 @@ index be75085..e71c746 100644
  }
  
  #[derive(Clone, Debug, Serialize)]
-@@ -247,7 +254,6 @@ fn allowed_update_url(url: &str) -> bool {
+@@ -263,7 +270,6 @@ fn allowed_update_url(url: &str) -> bool {
              | "objects.githubusercontent.com"
              | "release-assets.githubusercontent.com"
              | "uploads.github.com"
@@ -72,7 +78,7 @@ index be75085..e71c746 100644
      )
  }
  
-@@ -285,13 +291,31 @@ fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
+@@ -301,13 +307,31 @@ fn append_suffix(path: &Path, suffix: &str) -> PathBuf {
      PathBuf::from(os)
  }
  
@@ -110,7 +116,7 @@ index be75085..e71c746 100644
      }
  }
  
-@@ -575,7 +599,7 @@ impl UpdateTarget<'_> {
+@@ -598,7 +622,7 @@ impl UpdateTarget<'_> {
      }
  }
  
@@ -119,7 +125,7 @@ index be75085..e71c746 100644
  pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path, version: Option<&str>) -> Result<UpdateInfo> {
      let mut info = match version {
          Some(tag) => history::rollback(tag)?,
-@@ -584,6 +608,11 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path, versio
+@@ -607,6 +631,11 @@ pub fn install_and_restart(app: &AppHandle, base: &Path, core_exe: &Path, versio
      if version.is_none() && !info.update_available {
          bail!("VODKA v{} is already up to date", info.current_version);
      }
@@ -131,7 +137,7 @@ index be75085..e71c746 100644
  
      let current_exe = std::env::current_exe().context("Locating current launcher executable")?;
      let target = UpdateTarget {
-@@ -915,6 +944,45 @@ mod tests {
+@@ -964,6 +993,45 @@ mod tests {
          assert!(is_newer("0.5.5+win64", "v0.6.0"));
      }
  
@@ -177,7 +183,7 @@ index be75085..e71c746 100644
      #[test]
      fn parses_sha256sums_lines() {
          let hash = "6d8e088e9e26c112fccf49f4655b974637f537947412da59fe8942ec71a720ae";
-@@ -1059,7 +1127,7 @@ mod tests {
+@@ -1151,7 +1219,7 @@ mod tests {
              "https://objects.githubusercontent.com/abc/vodka-win64.zip"
          ));
          assert!(!allowed_update_url("http://github.com/skuza-oss/vodka"));
@@ -187,7 +193,7 @@ index be75085..e71c746 100644
          ));
          assert!(!allowed_update_url("https://git.gtahub.st.evil.example/x.zip"));
 diff --git a/launcher/src-tauri/src/updater/history.rs b/launcher/src-tauri/src/updater/history.rs
-index b07e7b4..7516de9 100644
+index 3b3da4d..414f683 100644
 --- a/launcher/src-tauri/src/updater/history.rs
 +++ b/launcher/src-tauri/src/updater/history.rs
 @@ -37,7 +37,7 @@ pub(super) fn response_text(response: reqwest::blocking::Response, limit: u64) -
@@ -207,11 +213,31 @@ index b07e7b4..7516de9 100644
      })
  }
  
-@@ -151,6 +152,7 @@ fn list(source: Source) -> Result<Vec<UpdateInfo>> {
+@@ -149,8 +150,7 @@ fn eligible(source: Source, releases: Vec<GitHubRelease>) -> Vec<UpdateInfo> {
+ 
+ fn list(source: Source) -> Result<Vec<UpdateInfo>> {
      let suffix = match source {
-         Source::GitHub => "?per_page=100",
-         Source::Mirror => "?limit=100",
-+        Source::Official => "?per_page=100",
+-        Source::GitHub => "?per_page=100",
+-        Source::Mirror => "?limit=100",
++        Source::GitHub | Source::Mirror | Source::Official => "?per_page=100",
      };
      Ok(eligible(source, fetch(source, suffix)?))
  }
+@@ -292,7 +292,7 @@ mod tests {
+         assert!(info(mirror, fixture(mirror, tag), Some(tag)).is_ok());
+         assert!(info(mirror, fixture(mirror, tag), Some("v0.5.1")).is_err());
+         let mut bad = fixture(mirror, tag);
+-        bad.assets[1].browser_download_url = fixture(Source::GitHub, tag)
++        bad.assets[1].browser_download_url = fixture(Source::Official, tag)
+             .assets
+             .remove(1)
+             .browser_download_url;
+@@ -324,7 +324,7 @@ mod tests {
+         for nullable in [false, true] {
+             let mut json = serde_json::json!({
+                 "tag_name":"v0.5.0", "draft":false, "prerelease":false,
+-                "html_url":"https://github.com/skuza-oss/vodka/releases/tag/v0.5.0"
++                "html_url": format!("{}/tag/v0.5.0", Source::GitHub.page())
+             });
+             if nullable {
+                 json["name"] = serde_json::Value::Null;

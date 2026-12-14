@@ -196,7 +196,7 @@ async function scan(client) {
     entries.push(...await collectSurface(client, surface))
   }
 
-  for (const tab of ['Play', 'Setup', 'Runtimes', 'Console']) {
+  for (const tab of ['Play', 'System', 'Saves', 'Mods', 'Logs']) {
     if (!await click(client, `[data-tab="${tab}"]`)) {
       throw new Error(`Could not open ${tab} tab`)
     }
@@ -207,7 +207,7 @@ async function scan(client) {
     throw new Error('Could not open Settings tab')
   }
   await sleep(450)
-  for (const settingsTab of ['graphics', 'upscaling', 'keybinds', 'game', 'advanced']) {
+  for (const settingsTab of ['graphics', 'upscaling', 'quality', 'effects', 'keybinds', 'controller', 'game', 'folders', 'advanced', 'experimental']) {
     if (!await click(client, `[data-settings-tab="${settingsTab}"]`)) {
       throw new Error(`Could not open Settings/${settingsTab}`)
     }

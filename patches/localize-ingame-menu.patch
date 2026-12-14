@@ -209,7 +209,7 @@ new file mode 100644
 index 0000000..66a469f
 --- /dev/null
 +++ b/crates/larp-game/src/settings/zh.rs
-@@ -0,0 +1,370 @@
+@@ -0,0 +1,378 @@
 +use super::Setting;
 +
 +/// The in-game menu's Chinese label and explanation. File keys and values
@@ -251,6 +251,14 @@ index 0000000..66a469f
 +        "ray_reconstruction" => (
 +            "光线重建",
 +            "使用 DLSS 对光线追踪反射和阴影降噪。需要 nvngx_dlssd.dll。",
++        ),
++        "neural_rendering" => (
++            "神经渲染（DLSS 5）",
++            "实验性功能。需要 RTX 50 显卡，以及 DLSS、FSR 或 XeSS 超分。将 NVIDIA 签名的 nvngx_dlssnr.dll 放入 dlss 文件夹。会降低帧率并增加显存占用。",
++        ),
++        "neural_rendering_scale" => (
++            "神经渲染分辨率",
++            "设置模型分辨率。降低可减少 GPU 负载与细节，但显示分辨率保持不变。",
 +        ),
 +        "frame_generation" => (
 +            "帧生成",
