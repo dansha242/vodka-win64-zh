@@ -209,7 +209,7 @@ new file mode 100644
 index 0000000..66a469f
 --- /dev/null
 +++ b/crates/larp-game/src/settings/zh.rs
-@@ -0,0 +1,378 @@
+@@ -0,0 +1,386 @@
 +use super::Setting;
 +
 +/// The in-game menu's Chinese label and explanation. File keys and values
@@ -275,6 +275,14 @@ index 0000000..66a469f
 +        "frame_warp" => (
 +            "Reflex 2 帧扭曲（实验性）",
 +            "实验性 NVIDIA Reflex 2 帧扭曲，需要把 nvngx_latewarp.dll 放在 dlss\\ 或 streamline\\ 中。显示前会把不含 HUD 的 3D 帧扭曲到最新镜头方向，同时保持 HUD 不扭曲。最适合高帧率、未开启帧生成的第一人称场景。默认关闭。",
++        ),
++        "frame_warp_reach" => (
++            "帧扭曲角度",
++            "帧扭曲每帧最多可旋转的角度（第三人称、载具或低帧率时更小）。高于 1.9 会超出 NGX 最干净的核范围，导致更多边缘拖影。",
++        ),
++        "rain_fix" => (
++            "降雨修复覆盖（F10）",
++            "默认跟随启动器。开启或关闭会立即覆盖。任务和过场动画保留自身天气。",
 +        ),
 +        "texture_detail" => (
 +            "纹理细节",
@@ -602,17 +610,21 @@ index 5b249c1..f6897ab 100644
  }
  
 diff --git a/crates/larp-gpu/src/dlss.rs b/crates/larp-gpu/src/dlss.rs
-index 63c4e82..c893f72 100644
+index 86380b6..e622f77 100644
 --- a/crates/larp-gpu/src/dlss.rs
 +++ b/crates/larp-gpu/src/dlss.rs
-@@ -245,25 +245,25 @@ pub fn live() -> bool {
- /// when what is asked is taken; empty with nothing to say.
- pub fn status() -> String {
-     if let Some(why) = NOT_USED.get() {
--        return format!("Not there: {why}.");
-+        return format!("不可用：{why}。");
+@@ -244,8 +244,8 @@ pub fn live() -> bool {
+ fn unavailable(asked: u32, why: &str, missing: &[OnceLock<String>]) -> String {
+     let detail = asked.checked_sub(1).and_then(|i| missing.get(i as usize)).and_then(OnceLock::get);
+     match detail {
+-        Some(error) => format!("Not there: {why}. {}: {error}.", name(asked)),
+-        None => format!("Not there: {why}."),
++        Some(error) => format!("不可用：{why}。{}：{error}。", name(asked)),
++        None => format!("不可用：{why}。"),
      }
-     let mut said = Vec::new();
+ }
+ 
+@@ -260,19 +260,19 @@ pub fn status() -> String {
      let asked = ASKED_UPSCALER.load(Relaxed);
      if matches!(asked, DLSS | FSR | XESS) && !ready(asked) {
          let why = MISSING[asked as usize - 1].get().map_or("not readied", String::as_str);
@@ -637,6 +649,22 @@ index 63c4e82..c893f72 100644
              _ => {}
          },
      }
+@@ -2118,12 +2118,12 @@ mod tests {
+         use super::{DEFAULT, OnceLock, unavailable};
+         let errors = ["ngx", "ffx", "intel"].map(|s| OnceLock::from(s.to_owned()));
+         for (backend, detail) in [(DLSS, "DLSS: ngx"), (FSR, "FSR: ffx"), (XESS, "XeSS: intel")] {
+-            assert_eq!(unavailable(backend, "none", &errors), format!("Not there: none. {detail}."));
++            assert_eq!(unavailable(backend, "none", &errors), format!("不可用：none。{}。", detail.replacen(": ", "：", 1)));
+         }
+         for backend in [DEFAULT, OWN, 4] {
+-            assert_eq!(unavailable(backend, "none", &errors), "Not there: none.");
++            assert_eq!(unavailable(backend, "none", &errors), "不可用：none。");
+         }
+-        assert_eq!(unavailable(DLSS, "no hooks", &[OnceLock::new()]), "Not there: no hooks.");
++        assert_eq!(unavailable(DLSS, "no hooks", &[OnceLock::new()]), "不可用：no hooks。");
+     }
+ 
+     #[test]
 diff --git a/crates/larp-gpu/src/dlssfg.rs b/crates/larp-gpu/src/dlssfg.rs
 index f1dc9c5..1587a57 100644
 --- a/crates/larp-gpu/src/dlssfg.rs
@@ -1859,12 +1887,12 @@ index ff24463..6306c94 100644
  }
  
 diff --git a/crates/larp-hle/src/modules/gameinput.rs b/crates/larp-hle/src/modules/gameinput.rs
-index 4c4d8b0..4ea88af 100644
+index 21ae8a8..d08f239 100644
 --- a/crates/larp-hle/src/modules/gameinput.rs
 +++ b/crates/larp-hle/src/modules/gameinput.rs
-@@ -421,8 +421,8 @@ fn record_keys(mut keys: Vec<KeyState>) -> Vec<KeyState> {
+@@ -428,8 +428,8 @@ fn menu_chord(pads: &[Option<PadState>; PADS], hid: Option<PadState>) -> bool {
  /// Menu inputs held on the host's pads (joined) and keyboard.
- fn menu_held(pad: &PadState, keys: &[KeyState], back: u32) -> u32 {
+ fn menu_held(pad: &PadState, keys: &[KeyState], back: u32, chord: bool) -> u32 {
      use crate::settings as menu;
 -    // Virtual keys: F10, F7, the arrows, Enter, Escape, Tab, Page Up, Page Down.
 -    const KEYS: [(u8, u32); 11] = [
@@ -1873,7 +1901,7 @@ index 4c4d8b0..4ea88af 100644
          (0x79, menu::TOGGLE),
          (0x76, menu::FIRST_PERSON),
          (0x26, menu::UP),
-@@ -431,6 +431,8 @@ fn menu_held(pad: &PadState, keys: &[KeyState], back: u32) -> u32 {
+@@ -438,6 +438,8 @@ fn menu_held(pad: &PadState, keys: &[KeyState], back: u32, chord: bool) -> u32 {
          (0x27, menu::RIGHT),
          (0x0D, menu::CONFIRM),
          (0x1B, menu::BACK),
@@ -1882,7 +1910,7 @@ index 4c4d8b0..4ea88af 100644
          (0x09, menu::NEXT_PAGE),
          (0x21, menu::PREV_PAGE),
          (0x22, menu::NEXT_PAGE),
-@@ -2678,7 +2680,7 @@ pub(super) fn extended_scan_code(vk: u8, raw_scan: u32) -> u32 {
+@@ -2752,7 +2754,7 @@ pub(super) fn extended_scan_code(vk: u8, raw_scan: u32) -> u32 {
  
  #[cfg(test)]
  mod extended_scan_tests {
@@ -1891,7 +1919,7 @@ index 4c4d8b0..4ea88af 100644
  
      #[test]
      fn extended_scan_code_flags_arrows_and_nav_keys() {
-@@ -2715,4 +2717,17 @@ mod extended_scan_tests {
+@@ -2789,4 +2791,17 @@ mod extended_scan_tests {
              assert_eq!(extended_scan_code(vk, raw), raw, "vk {vk:#x}");
          }
      }
@@ -1900,7 +1928,7 @@ index 4c4d8b0..4ea88af 100644
 +    fn menu_keys_include_q_and_e_for_tabs() {
 +        let held = |vk| {
 +            let keys = [KeyState { virtual_key: vk, ..KeyState::default() }];
-+            menu_held(&PadState::default(), &keys, 0)
++            menu_held(&PadState::default(), &keys, 0, false)
 +        };
 +        assert_eq!(held(0x51), crate::settings::PREV_PAGE);
 +        assert_eq!(held(0x45), crate::settings::NEXT_PAGE);

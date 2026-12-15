@@ -1,8 +1,8 @@
 diff --git a/launcher/src-tauri/src/platform/windows/checks.rs b/launcher/src-tauri/src/platform/windows/checks.rs
-index 5aa0744..2992368 100644
+index 2c3e94e..6b0085f 100644
 --- a/launcher/src-tauri/src/platform/windows/checks.rs
 +++ b/launcher/src-tauri/src/platform/windows/checks.rs
-@@ -18,12 +18,113 @@ pub(crate) fn run(program: &str, args: &[&str]) -> Option<String> {
+@@ -18,12 +18,143 @@ pub(crate) fn run(program: &str, args: &[&str]) -> Option<String> {
      Some(String::from_utf8_lossy(&out.stdout).into_owned())
  }
  
@@ -116,15 +116,6 @@ index 5aa0744..2992368 100644
 +}
 +
 +#[cfg(test)]
- pub(crate) fn parse_reg_value(text: &str, name: &str) -> Option<String> {
-     text.lines().find_map(|line| {
-         let line = line.trim();
-@@ -582,3 +683,33 @@ pub(crate) fn apply(id: &str, config: &Config, root: &Path) -> Result<String> {
-         SetupFix::Shaders => crate::pcsetup::shaders::clean_shaders(config, root),
-     }
- }
-+
-+#[cfg(test)]
 +mod registry_reader_tests {
 +    use super::*;
 +
@@ -153,3 +144,8 @@ index 5aa0744..2992368 100644
 +        );
 +    }
 +}
++
++#[cfg(test)]
+ pub(crate) fn parse_reg_value(text: &str, name: &str) -> Option<String> {
+     text.lines().find_map(|line| {
+         let line = line.trim();
